@@ -3458,6 +3458,9 @@ async function mgSimulate(){mgReset();try{const city=mg('mgCity').value,start=mg
 async function mgApply(){if(!migrationPlan||mg('mgApply').disabled||currentRole()!=='admin')return;const p=migrationPlan;if(!confirm('Aplicar apenas o rodízio semanal de plantão em '+p.city+' / '+p.sector+'? A escala de folgas 5×2 e os demais registros serão preservados.'))return;mg('mgApply').disabled=true;try{const current=await mgOld();const duplicate=p.changes.some(c=>current.filter(x=>String(x.observacao||'').startsWith('Rodízio semanal de plantão')&&mgKey(x)===mgKey(c.body)&&x.data_inicial===c.body.data_inicial&&x.data_final===c.body.data_final&&String(x.id)!==String(c.id||'')).length>0);if(duplicate)throw Error('O rodízio foi alterado desde a simulação. Simule novamente para evitar duplicidades.');for(const c of p.changes)await sb(c.id?'plantoes?id=eq.'+encodeURIComponent(c.id):'plantoes',{method:c.id?'PATCH':'POST',headers:{'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(c.body)});mgReset();mg('mgModal').classList.remove('open');await loadPlantoes();await loadAllRequests();await load();showToast('Rodízio semanal aplicado.');}catch(e){mg('mgPreview').textContent='Falha durante a gravação. Nenhuma escala 5×2 foi alterada. '+e.message;}}
 function mgBackup(){if(!migrationPlan)return showToast('Simule primeiro.');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(migrationPlan,null,2)],{type:'application/json'}));a.download='backup-escala-5x2.json';a.click();URL.revokeObjectURL(a.href);}
 
+// A data sugerida é a primeira segunda-feira solicitada; o campo continua livre para outra segunda-feira.
+if(mg('mgStart')?.value==='2026-12-21')mg('mgStart').value='2026-12-14';
+
 </script><script>/* Atualização: filtros de setor, cidade e funcionário; navegação mês/ano. */</script><script>
 (function(){
   const month=document.getElementById('plantaoMonthFilter');
