@@ -377,7 +377,7 @@ body.sidebar-collapsed .brand .logo-mark{display:block}
   </div>
 </section>
 <section id="plantaoView" style="display:none">
-<header><div><h1>Plantões</h1><p>Controle os plantões de cada cidade.</p></div><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn secondary" id="autoPlantaoBtn">⚙ Gerar escala automática</button><button class="btn primary" id="newPlantaoBtn">+ Novo plantão</button></div></header>
+<header><div><h1>Plantões</h1><p>Operacional: terça a segunda, sem domingo e sem folga automática após o plantão. Controle os plantões de cada cidade.</p></div><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn secondary" id="autoPlantaoBtn">⚙ Gerar escala automática</button><button class="btn primary" id="newPlantaoBtn">+ Novo plantão</button></div></header>
 <div class="box requests-box">
   <div class="requests-toolbar">
     <div><h2>Escala de plantão</h2><small id="plantaoTotal">Carregando...</small></div>
@@ -776,7 +776,7 @@ body.sidebar-collapsed .brand .logo-mark{display:block}
       <div class="field"><label for="autoPlantaoSize">Formato do plantão</label><select id="autoPlantaoSize"><option value="2">Dupla (2 técnicos)</option><option value="1">Individual (1 técnico)</option></select></div>
       <div class="field"><label for="autoPlantaoPeriod">Período do plantão</label><select id="autoPlantaoPeriod"><option value="segunda_sabado">Segunda a sábado (sem domingo)</option></select></div>
       
-      <div class="field full" id="autoPlantaoSoloHint" style="display:none"><p style="margin:0;font-size:14px;color:#8a5a00;background:#fffaf0;border:1px dashed #ffb840;border-radius:10px;padding:9px 12px">Cidade com um único técnico: o plantão é individual. A folga automática do sábado seguinte vem desmarcada, porque ele pode estar de plantão de novo nessa data.</p></div>
+      <div class="field full" id="autoPlantaoSoloHint" style="display:none"><p style="margin:0;font-size:14px;color:#8a5a00;background:#fffaf0;border:1px dashed #ffb840;border-radius:10px;padding:9px 12px">Cidade com um único técnico: o plantão é individual. Não é gerada folga automática após o plantão.</p></div>
       
       <div class="field full">
         <label>Ordem do rodízio</label>
@@ -816,7 +816,7 @@ body.sidebar-collapsed .brand .logo-mark{display:block}
       <div class="field"><label for="plantaoStart">Data inicial</label><input id="plantaoStart" type="date" required></div>
       <div class="field"><label for="plantaoEnd">Data final</label><input id="plantaoEnd" type="date" required></div>
       <div class="field full"><label for="plantaoObs">Observação</label><textarea id="plantaoObs" placeholder="Opcional"></textarea></div>
-      <div class="field full" id="plantaoSoloHint" style="display:none"><p style="margin:0;font-size:14px;color:#8a5a00;background:#fffaf0;border:1px dashed #ffb840;border-radius:10px;padding:9px 12px">Cidade com um único técnico: o plantão é individual. A folga automática do sábado seguinte vem desmarcada, porque ele pode estar de plantão de novo nessa data.</p></div>
+      <div class="field full" id="plantaoSoloHint" style="display:none"><p style="margin:0;font-size:14px;color:#8a5a00;background:#fffaf0;border:1px dashed #ffb840;border-radius:10px;padding:9px 12px">Cidade com um único técnico: o plantão é individual. Não é gerada folga automática após o plantão.</p></div>
       
     </div>
     <div class="form-actions"><button type="button" class="btn secondary" id="cancelPlantao">Cancelar</button><button type="submit" class="btn primary" id="savePlantao">Salvar plantão</button></div>
@@ -1272,11 +1272,11 @@ function renderDashboardOperational(team,requests,plantoes){
   Object.keys(groups).sort((a,b)=>a.localeCompare(b,'pt-BR')).forEach(k=>{
     const [city,sector]=k.split('||');
     const list=groups[k].slice().sort((a,b)=>a.data_inicial.localeCompare(b.data_inicial));
-    const current=list.filter(p=>p.data_inicial<=today&&p.data_final>=today);
+    const current=list.filter(p=>shiftActiveOn(p,today));
     const shown=current.length?current:list.filter(p=>p.data_inicial>today).slice(0,1);
     shown.forEach(p=>{
       const isCurrent=current.length>0;
-      plantaoHtml.push(`<div class="req"><span><b>${isCurrent?'':'Próximo: '}${duplaOf(p)}</b><small>${sector?safe(sector)+' • ':''}${fmtDate(p.data_inicial)} a ${fmtDate(p.data_final)}${isCurrent?' • Folga: '+fmtDate(nextSaturdayAfter(p.data_final)):''}</small></span><em>${safe(city)}</em></div>`);
+      plantaoHtml.push(`<div class="req"><span><b>${isCurrent?'':'Próximo: '}${duplaOf(p)}</b><small>${sector?safe(sector)+' • ':''}${fmtDate(p.data_inicial)} a ${fmtDate(p.data_final)}${shiftRuleLabel(p)}</small></span><em>${safe(city)}</em></div>`);
     });
   });
   box.innerHTML=plantaoHtml.length?plantaoHtml.join(''):'<div class="req"><span><b>Nenhum plantão cadastrado</b><small>Gere a escala das cidades.</small></span></div>';
@@ -1353,7 +1353,7 @@ function renderDayDetails(){
     const [dot,label]=statusMeta(r.status);
     items.push({dot,title:r.equipe?.nome||'Funcionário',sub:[label,r.equipe?.setor].filter(Boolean).join(' • ')});
   });
-  lastAgendaPl.filter(r=>r.data_inicial<=key&&r.data_final>=key).forEach(r=>{
+  lastAgendaPl.filter(r=>shiftActiveOn(r,key)).forEach(r=>{
     const nomes=[r.equipe?.nome,r.equipe2?.nome].filter(Boolean).join(' + ');
     const cid=r.equipe?.cidade||r.equipe2?.cidade||'';
     items.push({dot:'🟠',title:nomes||'Responsável não definido',sub:['Plantão',cid,r.equipe?.setor||r.equipe2?.setor].filter(Boolean).join(' • ')});
@@ -1444,7 +1444,7 @@ function renderCalendar(requests,plantoes=[]){
     for(const h of dayHol)chips.push(calChip('🎌',h.nome+(h.cidade?' ('+h.cidade+')':''),'Feriado: '+h.nome,true,true));
     const dayReq=requests.filter(r=>r.data_inicial<=key&&r.data_final>=key&&r.status!=='Negada');
     for(const r of dayReq){const [dot,label]=statusMeta(r.status);chips.push(calChip(dot,r.equipe?.nome||'',`${r.equipe?.nome||''} — ${label}`))}
-    const dayPlantao=plantoes.filter(r=>r.data_inicial<=key&&r.data_final>=key);
+    const dayPlantao=plantoes.filter(r=>shiftActiveOn(r,key));
     for(const r of dayPlantao){
       const nomes=[r.equipe?.nome,r.equipe2?.nome].filter(Boolean).join(' + ');
       const cid=r.equipe?.cidade||r.equipe2?.cidade||'';
@@ -1613,6 +1613,7 @@ function loadAutoPlantaoEmployees(){
   if(solo){if(!autoSoloApplied){sizeSel.value='1';autoSoloApplied=true}}
   else if(autoSoloApplied){sizeSel.value='2';autoSoloApplied=false}
   document.getElementById('autoPlantaoSoloHint').style.display=solo?'block':'none';
+  syncAutoPlantaoPeriod();
   renderAutoPlantaoOrder();
   document.getElementById('autoPlantaoPreview').style.display='none';
   document.getElementById('saveAutoPlantao').disabled=true;
@@ -1629,6 +1630,7 @@ function renderAutoPlantaoOrder(){
 function moveAutoPlantao(index,dir){
   const j=index+dir;if(j<0||j>=autoPlantaoOrder.length)return;
   [autoPlantaoOrder[index],autoPlantaoOrder[j]]=[autoPlantaoOrder[j],autoPlantaoOrder[index]];
+  syncAutoPlantaoPeriod();
   renderAutoPlantaoOrder();
   document.getElementById('autoPlantaoPreview').style.display='none';
   document.getElementById('saveAutoPlantao').disabled=true;
@@ -1636,18 +1638,37 @@ function moveAutoPlantao(index,dir){
 function addDaysIso(dateStr,days){
   const d=new Date(dateStr+'T12:00:00');d.setDate(d.getDate()+days);return iso(d);
 }
+function operationalSector(sector){return String(sector||'').trim().toLowerCase()==='operacional';}
+function operationalShift(r){
+  const person=(typeof teamCache!=='undefined'?teamCache:[]).find(e=>String(e.id)===String(r.funcionario_id));
+  return operationalSector(r.equipe?.setor||r.equipe1?.setor||r.equipe2?.setor||person?.setor);
+}
+function shiftActiveOn(r,day){return r.data_inicial<=day&&r.data_final>=day&&(!operationalShift(r)||new Date(day+'T12:00:00').getDay()!==0);}
+function shiftOverlaps(r,start,end){
+  const first=r.data_inicial>start?r.data_inicial:start,last=r.data_final<end?r.data_final:end;
+  for(let day=first;day<=last;day=addDaysIso(day,1))if(shiftActiveOn(r,day))return true;
+  return false;
+}
+function shiftRuleLabel(r){return operationalShift(r)?' • Sem plantão no domingo':'';}
+function syncAutoPlantaoPeriod(){
+  const operational=operationalSector(document.getElementById('autoPlantaoSector').value);
+  const period=document.getElementById('autoPlantaoPeriod');
+  period.innerHTML=operational?'<option value="terca_segunda">Terça a segunda (sem domingo)</option>':'<option value="segunda_sabado">Segunda a sábado (sem domingo)</option>';
+}
 function periodHasSunday(start,end){for(let d=new Date(start+'T12:00:00'),last=new Date(end+'T12:00:00');d<=last;d.setDate(d.getDate()+1))if(d.getDay()===0)return true;return false;}
 async function buildAutoPlantaoPreview(){
   const sector=document.getElementById('autoPlantaoSector').value;
   const start=document.getElementById('autoPlantaoStart').value;
   const until=document.getElementById('autoPlantaoUntil').value;
   const city=document.getElementById('autoPlantaoCity').value;
-  const period='segunda_sabado';
+  const operational=operationalSector(sector);
+  const period=operational?'terca_segunda':'segunda_sabado';
   if(!sector||!city||!start||!until)return showToast('Preencha setor, cidade e período.');
   if(until<start)return showToast('A data final não pode ser anterior à inicial.');
 
   const startDay=new Date(start+'T12:00:00').getDay();
-  if(startDay!==1)return showToast('A data inicial deve ser uma segunda-feira.');
+  if(startDay!==(operational?2:1))return showToast(operational?'No Operacional, a data inicial deve ser uma terça-feira.':'A data inicial deve ser uma segunda-feira.');
+  if(operational&&new Date(until+'T12:00:00').getDay()!==1)return showToast('No Operacional, a data final deve ser uma segunda-feira para encerrar o ciclo.');
   if(!autoPlantaoOrder.length)return showToast('Não há funcionários no rodízio.');
 
   try{
@@ -1660,8 +1681,8 @@ async function buildAutoPlantaoPreview(){
     while(weekStart<=until&&guard<200){
       guard++;
 
-      // De segunda a sábado, sem plantão no domingo.
-      let durationDays=5;
+      // O Operacional troca na terça; o domingo é excluído pela regra de dias ativos.
+      let durationDays=operational?6:5;
       let weekEnd=addDaysIso(weekStart,durationDays);
       if(weekEnd>until)weekEnd=until;
 
@@ -1669,7 +1690,7 @@ async function buildAutoPlantaoPreview(){
       while(chosen.length<size&&tries<autoPlantaoOrder.length*2){
         const cand=autoPlantaoOrder[cursor%autoPlantaoOrder.length];cursor++;tries++;
         if(chosen.some(x=>x.id===cand.id))continue;
-        const vac=vacations.find(v=>v.funcionario_id===cand.id&&v.data_inicial<=weekEnd&&v.data_final>=weekStart);
+        const vac=vacations.find(v=>v.funcionario_id===cand.id&&shiftOverlaps({data_inicial:weekStart,data_final:weekEnd,equipe:{setor:sector}},v.data_inicial,v.data_final));
         if(vac){
           const t=`${cand.nome} (férias)`;
           if(!skipped.includes(t))skipped.push(t);
@@ -1678,8 +1699,8 @@ async function buildAutoPlantaoPreview(){
         chosen.push(cand);
       }
 
-      const conflict=existing.find(p=>p.data_inicial<=weekEnd&&p.data_final>=weekStart);
-      rows.push({data_inicial:weekStart,data_final:weekEnd,funcionarios:chosen,skipped,conflict,size,period});
+      const conflict=existing.find(p=>shiftOverlaps(p,weekStart,weekEnd));
+      rows.push({data_inicial:weekStart,data_final:weekEnd,funcionarios:chosen,skipped,conflict,size,period,sector});
 
       // Próximo bloco: 7 dias depois, independentemente do tipo.
       weekStart=addDaysIso(weekStart,7);
@@ -1691,7 +1712,7 @@ async function buildAutoPlantaoPreview(){
     box.innerHTML=`<h3 style="margin:0 0 10px">Prévia da escala</h3>`+rows.map(r=>{
       const nome=r.funcionarios?.length===r.size?r.funcionarios.map(x=>safe(x.nome)).join(' + '):`<b style="color:#b91c1c">${r.size===1?'Sem técnico disponível':'Dupla incompleta'}</b>`;
       const avisos=[r.skipped.length?`Pulados: ${safe(r.skipped.join(', '))}`:'',r.conflict?`Já existe plantão no período (${safe(r.conflict.equipe?.nome||'funcionário')})`:'' ].filter(Boolean).join(' • ');
-      return `<div style="padding:9px 0;border-top:1px solid #eceadf"><b>${fmtDate(r.data_inicial)} a ${fmtDate(r.data_final)} — ${nome}</b>${avisos?`<div style="font-size:13px;color:#b45309;margin-top:3px">${avisos}</div>`:''}</div>`;
+      return `<div style="padding:9px 0;border-top:1px solid #eceadf"><b>${fmtDate(r.data_inicial)} a ${fmtDate(r.data_final)}${operationalSector(r.sector)?' (sem domingo)':''} — ${nome}</b>${avisos?`<div style="font-size:13px;color:#b45309;margin-top:3px">${avisos}</div>`:''}</div>`;
     }).join('');
 
     const invalid=rows.some(r=>!r.funcionarios||r.funcionarios.length<r.size||r.conflict);
@@ -1706,7 +1727,7 @@ async function saveAutoPlantaoScale(){
   if(!autoPlantaoPreviewRows.length)return;
   const btn=document.getElementById('saveAutoPlantao');btn.disabled=true;btn.textContent='Gerando...';
   try{
-    for(const row of autoPlantaoPreviewRows)await sb('plantoes',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({funcionario_id:row.funcionarios[0].id,funcionario2_id:row.funcionarios[1]?.id??null,data_inicial:row.data_inicial,data_final:row.data_final,observacao:'Gerado automaticamente pelo rodízio de plantão'})});
+    for(const row of autoPlantaoPreviewRows)await sb('plantoes',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({funcionario_id:row.funcionarios[0].id,funcionario2_id:row.funcionarios[1]?.id??null,data_inicial:row.data_inicial,data_final:row.data_final,observacao:'Gerado automaticamente pelo rodízio de plantão'+(operationalSector(row.sector)?' — terça a segunda, sem domingo; sem folga automática após o plantão':''),folga_gerada:false})});
     closeAutoPlantao();showToast('Escala automática gerada com sucesso!');
     await loadPlantoes();await loadAllRequests();await load();
   }catch(e){console.error(e);showToast('Erro ao gerar a escala automática.')}
@@ -1767,13 +1788,13 @@ function renderPlantoes(){
     rows=rows.filter(r=>r.data_inicial<=to&&r.data_final>=from);
   }
   const pdf=document.getElementById('plantaoDateFrom').value,pdt=document.getElementById('plantaoDateTo').value;
-  if(pdf||pdt)rows=rows.filter(r=>(!pdf||r.data_final>=pdf)&&(!pdt||r.data_inicial<=pdt));
+  if(pdf||pdt)rows=rows.filter(r=>shiftOverlaps(r,pdf||r.data_inicial,pdt||r.data_final));
   document.getElementById('plantaoTotal').textContent=`${rows.length} plantão${rows.length===1?'':'ões'}`;
   const body=document.getElementById('plantaoTableBody');
   const pageRows=paginateList('plantoes',rows,body,renderPlantoes);
   if(!rows.length){body.innerHTML='<tr><td colspan="6">Nenhum plantão encontrado.</td></tr>';return}
   body.innerHTML=pageRows.map(r=>{
-    const period=r.data_inicial===r.data_final?fmtDate(r.data_inicial):`${fmtDate(r.data_inicial)} a ${fmtDate(r.data_final)}`;
+    const period=(r.data_inicial===r.data_final?fmtDate(r.data_inicial):`${fmtDate(r.data_inicial)} a ${fmtDate(r.data_final)}`)+shiftRuleLabel(r);
     const edit=`<button type="button" onclick="openEditPlantao(${r.id});closeEmployeeActions()">✏ Editar</button>`;
     const del=canDo('plantoes_excluir')?`<button type="button" class="danger" onclick="deletePlantao(${r.id});closeEmployeeActions()">🗑 Excluir</button>`:'';
     const dupla=[r.equipe?.nome,r.equipe2?.nome].filter(Boolean).map(safe).join(' + ');
@@ -2282,9 +2303,9 @@ function plCopy(){
     rows.forEach(r=>{
       const start=`${plDm(r.data_inicial)} (${plWd(r.data_inicial)})`;
       const end=`${plDm(r.data_final)} (${plWd(r.data_final)})`;
-      const range=r.data_inicial===r.data_final?start:`${start} a ${end}`;
+      const range=(r.data_inicial===r.data_final?start:`${start} a ${end}`)+shiftRuleLabel(r);
       const names=[r.equipe?.nome,r.equipe2?.nome].filter(Boolean).join(' + ')||'Responsável não definido';
-      const city=plCityOf(r),folga=plFolgaText(r);
+      const city=plCityOf(r),folga=operationalShift(r)?'':plFolgaText(r);
       const details=[city?city:'',folga?`Folga: ${folga}`:''].filter(Boolean).join(' | ');
       txt+=`• ${range} — ${names}${details?` | ${details}`:''}\n`;
     });
@@ -2328,7 +2349,7 @@ function plCopyGroupMessage(){
     const ia=preferred.findIndex(x=>norm(x)===norm(a.city)),ib=preferred.findIndex(x=>norm(x)===norm(b.city));
     return (ia<0?999:ia)-(ib<0?999:ib)||a.city.localeCompare(b.city,'pt-BR')||a.sector.localeCompare(b.sector,'pt-BR');
   });
-  let txt=`*Bom dia! 🌞*\n\n*Segue a escala do final de semana.*\n\n*Sábado, das 12h00 às 18h00.*\n*Domingo, das 08h00 às 12h00.*\n\n`;
+  let txt=`*Bom dia! 🌞*\n\n*Segue a escala do final de semana.*\n\n*Sábado, das 12h00 às 18h00.*\n*Operacional: domingo sem plantão.*\n\n`;
   if(callCenter.length)txt+=`*Call Center (Atendimento):* ${callCenter.join(' e ')}.\n`;
   groupList.forEach(g=>{
     const cityLabel=g.city==='Cidade não informada'?'':` ${g.city}`;
@@ -2377,12 +2398,12 @@ function renderPlantoesDashboard(){
       const month=new Date(ref+'T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
       if(month!==lastMonth){rowsHtml+=`<div class="pl-month">${safe(month)}</div>`;lastMonth=month}
       const single=r.data_inicial===r.data_final;
-      const dateHtml=single?`<b>${plDm(r.data_inicial)}</b><small>${plWd(r.data_inicial)}</small>`:`<b>${plDm(r.data_inicial)} a ${plDm(r.data_final)}</b><small>${plWd(r.data_inicial)} a ${plWd(r.data_final)}</small>`;
+      const dateHtml=single?`<b>${plDm(r.data_inicial)}</b><small>${plWd(r.data_inicial)}</small>`:`<b>${plDm(r.data_inicial)} a ${plDm(r.data_final)}</b><small>${plWd(r.data_inicial)} a ${plWd(r.data_final)}${shiftRuleLabel(r)}</small>`;
       const names=[r.equipe?.nome,r.equipe2?.nome].filter(Boolean).join(' + ')||'—';
-      const city=plCityOf(r),folga=plFolgaText(r);
+      const city=plCityOf(r),folga=operationalShift(r)?'':plFolgaText(r);
       const days=Math.ceil((new Date(r.data_inicial+'T12:00:00')-t)/86400000);
-      const ongoing=r.data_inicial<=today;
-      const tag=ongoing?'<span class="pl-tag now">Em andamento</span>':days===1?'<span class="pl-tag">Amanhã</span>':days<=7?`<span class="pl-tag">Em ${days} dias</span>`:'';
+      const ongoing=shiftActiveOn(r,today);
+      const tag=operationalShift(r)&&r.data_inicial<=today&&r.data_final>=today&&!ongoing?'<span class="pl-tag">Domingo sem plantão · retorna segunda</span>':ongoing?'<span class="pl-tag now">Em andamento</span>':days===1?'<span class="pl-tag">Amanhã</span>':days<=7?`<span class="pl-tag">Em ${days} dias</span>`:'';
       rowsHtml+=`<div class="pl-item${ongoing?' now':''}"><div class="pl-date">${dateHtml}</div><div class="pl-info"><div class="pl-names">${safe(names)}</div><div class="pl-meta">${city?`<span>${safe(city)}</span>`:''}${tag}</div>${folga?`<div class="pl-folga">🏖️ Folga: ${safe(folga)}</div>`:''}</div></div>`;
     });
     return `<div class="pl-col"><div class="pl-col-head"><h3>${safe(group.city)} • ${safe(group.sector)}</h3><span>${items.length}</span></div>${rowsHtml}</div>`;
@@ -2594,7 +2615,7 @@ async function loadReports(){
     const maintenancePromise=sb(`manutencoes_preventivas?select=id,tipo,local_instalacao,identificacao,data_manutencao,proxima_manutencao,observacao,ativo&data_manutencao=gte.${from}&data_manutencao=lte.${to}&order=data_manutencao.desc`).catch(e=>{console.warn('Manutenções não disponíveis no relatório',e);return []});
     const [allRequests,allShifts,allErrors,allMaintenance]=await Promise.all([requestPromise,shiftPromise,errorPromise,maintenancePromise]);
     const requests=(allRequests||[]).filter(r=>reportEmployeeMatch([r.funcionario_id])&&reportScopeMatch([r.equipe]));
-    const shifts=(allShifts||[]).filter(r=>reportEmployeeMatch([r.funcionario_id,r.funcionario2_id])&&reportScopeMatch([r.equipe1,r.equipe2]));
+    const shifts=(allShifts||[]).filter(r=>reportEmployeeMatch([r.funcionario_id,r.funcionario2_id])&&reportScopeMatch([r.equipe1,r.equipe2])&&shiftOverlaps(r,from,to));
     const errors=(allErrors||[]).filter(r=>reportEmployeeMatch([r.funcionario1_id,r.funcionario2_id])&&reportScopeMatch([r.equipe1,r.equipe2]));
     const maintenance=allMaintenance||[];
     window.currentReportRows=requests;window.currentReportShifts=shifts;window.currentReportErrors=errors;window.currentReportMaintenance=maintenance;window.currentReportPeriod={from,to};
@@ -2954,7 +2975,7 @@ document.getElementById('autoPlantaoModal').onclick=e=>{if(e.target.id==='autoPl
 document.getElementById('autoPlantaoSector').onchange=()=>{
   const sector=document.getElementById('autoPlantaoSector').value;
   const period=document.getElementById('autoPlantaoPeriod');
-  period.value='segunda_sabado';
+  syncAutoPlantaoPeriod();
   document.getElementById('autoPlantaoPreview').style.display='none';
   document.getElementById('saveAutoPlantao').disabled=true;
   loadAutoPlantaoEmployees();
@@ -3124,7 +3145,9 @@ document.getElementById('plantaoForm').onsubmit=async e=>{
   if(!funcionario_id||!data_inicial||!data_final)return showToast('Selecione o técnico e o período.');
   if(funcionario2_id&&funcionario_id===funcionario2_id)return showToast('Selecione dois técnicos diferentes.');
   if(data_final<data_inicial)return showToast('A data final não pode ser anterior à inicial.');
-  if(periodHasSunday(data_inicial,data_final))return showToast('Não é permitido cadastrar plantão no domingo.');
+  const operational=operationalSector(document.getElementById('plantaoSector').value);
+  if(operational&&data_inicial!==data_final&&(new Date(data_inicial+'T12:00:00').getDay()!==2||data_final!==addDaysIso(data_inicial,6)))return showToast('No Operacional, cadastre um ciclo de terça a segunda. Domingo fica sem plantão.');
+  if((!operational&&periodHasSunday(data_inicial,data_final))||(operational&&data_inicial===data_final&&new Date(data_inicial+'T12:00:00').getDay()===0))return showToast('Não é permitido cadastrar plantão no domingo.');
   btn.disabled=true;btn.textContent='Salvando...';
   try{
     await sb('plantoes',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({funcionario_id,funcionario2_id,data_inicial,data_final,observacao})});
