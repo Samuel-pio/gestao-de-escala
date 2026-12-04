@@ -377,7 +377,7 @@ body.sidebar-collapsed .brand .logo-mark{display:block}
   </div>
 </section>
 <section id="plantaoView" style="display:none">
-<header><div><h1>Plantões</h1><p>Operacional: terça a segunda, sem domingo e sem folga automática após o plantão. Controle os plantões de cada cidade.</p></div><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn secondary" id="autoPlantaoBtn">⚙ Gerar escala automática</button><button class="btn primary" id="newPlantaoBtn">+ Novo plantão</button></div></header>
+<header><div><h1>Plantões</h1><p>Operacional: terça a segunda, sem domingo e sem folga automática após o plantão. Controle os plantões de cada cidade.</p></div><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn secondary" id="bulk2027Btn" onclick="previewOperational2027()">Conferir exclusão Operacional 2027</button><button class="btn secondary" id="autoPlantaoBtn">⚙ Gerar escala automática</button><button class="btn primary" id="newPlantaoBtn">+ Novo plantão</button></div></header>
 <div class="box requests-box">
   <div class="requests-toolbar">
     <div><h2>Escala de plantão</h2><small id="plantaoTotal">Carregando...</small></div>
@@ -3439,6 +3439,61 @@ initAuth();
   next.addEventListener('click',()=>changeMonth(1));
   clear.addEventListener('click',()=>{month.value='';month.dispatchEvent(new Event('change'));});
 })();
-</script></body></html>
+</script>
+<div class="modal" id="bulk2027Modal" aria-hidden="true"><div class="modal-card" style="max-width:760px"><div class="modal-head"><h2>Excluir plantões do Operacional — 2027</h2><button class="close" id="bulk2027Close" onclick="document.getElementById('bulk2027Modal').classList.remove('open')">×</button></div><div id="bulk2027Summary"></div><div class="form-actions"><button class="btn secondary" id="bulk2027Backup" onclick="backupOperational2027()" disabled>Baixar cópia dos registros</button><button class="btn primary" id="bulk2027Delete" onclick="deleteOperational2027()" disabled>Excluir os plantões conferidos</button></div></div></div>
+<script>
+let bulk2027Plan=null,bulk2027Busy=false;
+function bulk2027Target(r){return String(r.equipe?.setor||'').trim().toLowerCase()==='operacional'&&r.data_inicial>='2027-01-01'&&r.data_inicial<'2028-01-01';}
+async function fetchOperational2027(){
+  const rows=await sb('plantoes?select=*,equipe:equipe!plantoes_funcionario_id_fkey(id,nome,setor,cidade),equipe2:equipe!plantoes_funcionario2_id_fkey(id,nome,setor,cidade)&data_inicial=gte.2027-01-01&data_inicial=lt.2028-01-01&order=id.asc&limit=10000');
+  if(rows.length>=10000)throw Error('Limite de leitura atingido. A exclusão foi bloqueada para evitar uma conferência incompleta.');
+  return rows.filter(bulk2027Target);
+}
+async function previewOperational2027(){
+  if(bulk2027Busy)return;
+  if(!canDo('plantoes_excluir'))return showToast('Você não tem permissão para excluir plantões.');
+  const modal=document.getElementById('bulk2027Modal'),summary=document.getElementById('bulk2027Summary');
+  modal.classList.add('open');modal.setAttribute('aria-hidden','false');
+  document.getElementById('bulk2027Delete').disabled=true;document.getElementById('bulk2027Backup').disabled=true;summary.textContent='Conferindo registros de 2027…';bulk2027Plan=null;
+  try{
+    const rows=await fetchOperational2027();
+    const leaveIds=[...new Set(rows.flatMap(r=>[r.folga_solicitacao_id,r.folga2_solicitacao_id]).filter(Boolean))];
+    const leaves=leaveIds.length?await sb('solicitacoes?select=*&id=in.('+leaveIds.join(',')+')'):[];
+    const cities={};rows.forEach(r=>{const city=r.equipe?.cidade||'Sem cidade';cities[city]=(cities[city]||0)+1;});
+    bulk2027Plan={rows,leaves};
+    summary.innerHTML='<p><b>'+rows.length+' plantões do Operacional iniciados em 2027</b>, em todas as cidades.</p>'+Object.entries(cities).map(([city,n])=>'<p>'+safe(city)+': '+n+'</p>').join('')+'<p>As '+leaves.length+' folgas vinculadas também serão removidas pela exclusão do plantão. Plantões iniciados em 2026 ou 2028 e outros setores serão preservados.</p><p>A exclusão é definitiva. Baixe uma cópia antes de continuar.</p><div style="max-height:30vh;overflow:auto">'+rows.map(r=>'<p>'+fmtDate(r.data_inicial)+' a '+fmtDate(r.data_final)+' — '+safe([r.equipe?.nome,r.equipe2?.nome].filter(Boolean).join(' + '))+' — '+safe(r.equipe?.cidade||'')+'</p>').join('')+'</div>';
+    document.getElementById('bulk2027Backup').disabled=!rows.length;
+  }catch(e){summary.textContent='Não foi possível conferir os registros: '+e.message;}
+}
+function backupOperational2027(){
+  if(!bulk2027Plan||bulk2027Busy)return;
+  const blob=new Blob([JSON.stringify({exportado_em:new Date().toISOString(),escopo:'Operacional; início entre 2027-01-01 e 2027-12-31',...bulk2027Plan},null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='backup-plantoes-operacional-2027.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  document.getElementById('bulk2027Delete').disabled=false;
+}
+async function deleteOperational2027(){
+  const btn=document.getElementById('bulk2027Delete'),summary=document.getElementById('bulk2027Summary');
+  if(bulk2027Busy||!bulk2027Plan?.rows.length||btn.disabled||!canDo('plantoes_excluir'))return;
+  if(!confirm('Excluir definitivamente '+bulk2027Plan.rows.length+' plantões do Operacional iniciados em 2027, de todas as cidades, junto com suas folgas vinculadas?'))return;
+  bulk2027Busy=true;btn.disabled=true;document.getElementById('bulk2027Close').disabled=true;document.getElementById('bulk2027Backup').disabled=true;
+  let deleted=0;
+  try{
+    const current=await fetchOperational2027();
+    const signature=rows=>JSON.stringify(rows.map(r=>[r.id,r.funcionario_id,r.funcionario2_id,r.data_inicial,r.data_final,r.folga_solicitacao_id,r.folga2_solicitacao_id]).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))));
+    if(signature(current)!==signature(bulk2027Plan.rows))throw Error('Os registros mudaram após a conferência. Feche e confira novamente antes de excluir.');
+    for(const row of current){
+      if(!bulk2027Target(row))throw Error('Registro fora do escopo.');
+      await sb('rpc/excluir_plantao_autorizado',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p_plantao_id:Number(row.id)})});
+      deleted++;summary.textContent='Excluídos '+deleted+' de '+current.length+' plantões…';
+    }
+    const remaining=await fetchOperational2027();
+    summary.textContent=deleted+' plantões excluídos. Conferência final: '+remaining.length+' plantões do Operacional iniciados em 2027 restantes.';
+    bulk2027Plan=null;
+    await loadPlantoes();await loadAllRequests();await load();
+  }catch(e){summary.textContent='Excluídos '+deleted+' plantões. Processo interrompido: '+e.message+' Confira novamente antes de continuar.';bulk2027Plan=null;}
+  finally{bulk2027Busy=false;document.getElementById('bulk2027Close').disabled=false;}
+}
+</script>
+</body></html>
 
 
