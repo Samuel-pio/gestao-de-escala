@@ -1848,7 +1848,7 @@ function renderPlantoes(){
   }
   const pdf=document.getElementById('plantaoDateFrom').value,pdt=document.getElementById('plantaoDateTo').value;
   if(pdf||pdt)rows=rows.filter(r=>shiftOverlaps(r,pdf||r.data_inicial,pdt||r.data_final));
-  document.getElementById('plantaoTotal').textContent=`${rows.length} plantão${rows.length===1?'':'ões'}`;
+  document.getElementById('plantaoTotal').textContent=`${rows.length} ${rows.length===1?'plantão':'plantões'}`;
   const body=document.getElementById('plantaoTableBody');
   const pageRows=paginateList('plantoes',rows,body,renderPlantoes);
   if(!rows.length){body.innerHTML='<tr><td colspan="6">Nenhum plantão encontrado.</td></tr>';return}
