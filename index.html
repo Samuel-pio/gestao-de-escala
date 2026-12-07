@@ -419,7 +419,7 @@ body.sidebar-collapsed .brand .logo-mark{display:block}
   <div id="errorSetupNotice" class="setup-notice" style="display:none"></div><div id="errorKpis" class="cards" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin:18px 0 0"></div>
   <div style="overflow-x:auto">
     <table style="width:100%;border-collapse:collapse;min-width:760px">
-      <thead><tr><th aria-label="Selecionar erros">SELECIONAR</th><th>DATA</th><th>SETOR</th><th>DUPLA</th><th>CATEGORIA</th><th>TIPO DO ERRO</th><th>STATUS</th><th>CLIENTE</th><th>OBSERVAÇÃO</th><th>REGISTRADO POR</th><th>AÇÕES</th></tr></thead>
+      <thead><tr><th>DATA</th><th>SETOR</th><th>DUPLA</th><th>CATEGORIA</th><th>TIPO DO ERRO</th><th>STATUS</th><th>CLIENTE</th><th>OBSERVAÇÃO</th><th>REGISTRADO POR</th><th>AÇÕES</th></tr></thead>
       <tbody id="errorsTableBody"><tr><td colspan="10">Carregando...</td></tr></tbody>
     </table>
   </div>
@@ -589,7 +589,7 @@ body.sidebar-collapsed .brand .logo-mark{display:block}
 </div></div>
 <div class="modal" id="errorFixModal" aria-hidden="true">
 <div class="modal-card" style="max-width:520px">
-  <div class="modal-head"><div><h2>Marcar erro como corrigido</h2><p id="errorFixInfo"></p></div><button class="close" id="closeErrorFix" type="button">×</button></div>
+  <div class="modal-head"><div><h2>Corrigir erros selecionados</h2><p id="errorFixInfo"></p></div><button class="close" id="closeErrorFix" type="button">×</button></div>
   <form id="errorFixForm">
     <input type="hidden" id="errorFixId">
     <div class="form-grid"><div class="field full"><label>O que foi feito para corrigir? (opcional)</label><textarea id="errorFixObs" rows="4" maxlength="500" placeholder="Ex.: Refeito o acabamento e conferido com o cliente."></textarea></div></div>
@@ -2322,15 +2322,15 @@ function renderErrors(){
     }
     const late=errLateDays(r);
     const badge=late>0?`<span class="err-badge late">Atrasado ${late}d</span>`:'<span class="err-badge open">Em aberto</span>';
-    return `${fix?`<label class="fix-check"><input type="checkbox" data-error-fix="${r.id}"> Marcar corrigido</label>`:''}${badge}`;
+    return `${fix?`<label class="fix-check"><input type="checkbox" data-error-select="${r.id}" ${selectedErrorIds.has(String(r.id))?'checked':''} ${errorFixSaving?'disabled':''} onchange="selectErrorForBulk(this.dataset.errorSelect,this.checked)"> Selecionar para corrigir</label>`:''}${badge}`;
   };
   const pageRows=paginateList('errors',rows,document.getElementById('errorsTableBody'),renderErrors);
   document.getElementById('errorsTableBody').innerHTML=pageRows.map(r=>`<tr>
-    <td>${!r.corrigido&&canFixError(r)?`<input type="checkbox" aria-label="Selecionar erro de ${safe(r.equipe1?.nome||'funcionário')} em ${fmtDate(r.data)}" data-error-select="${r.id}" ${selectedErrorIds.has(String(r.id))?'checked':''} ${errorFixSaving?'disabled':''} onchange="selectErrorForBulk(this.dataset.errorSelect,this.checked)" style="width:auto">`:'—'}</td><td>${fmtDate(r.data)}</td><td>${safe(r.equipe1?.setor||r.equipe2?.setor||'Sem setor')}</td><td><b>${safe(r.equipe1?.nome||'—')}${r.funcionario2_id?' + '+safe(r.equipe2?.nome||'—'):' (sozinho)'}</b></td>
+    <td>${fmtDate(r.data)}</td><td>${safe(r.equipe1?.setor||r.equipe2?.setor||'Sem setor')}</td><td><b>${safe(r.equipe1?.nome||'—')}${r.funcionario2_id?' + '+safe(r.equipe2?.nome||'—'):' (sozinho)'}</b></td>
     <td>${safe(r.categoria||'—')}</td><td>${safe(r.tipo||'—')}${errIsRecurrent(r)?'<span class="err-badge rec" title="Mesmo tipo de erro com a mesma dupla/técnico nos últimos 30 dias">↻ Reincidente</span>':''}</td><td>${statusCell(r)}</td><td>${safe(r.cliente_nome||'—')}</td><td>${safe(r.observacao||'—')}</td>
     <td>${safe(errorAuthorName(r.criado_por))}</td>
     <td>${(canEditError(r)||(canDo('erros_excluir')&&hasSectorAccess(r.equipe1?.setor||r.equipe2?.setor||''))||canAccess('erros_historico'))?`<div class="action-menu"><button type="button" class="action-trigger" onclick="toggleEmployeeActions(event,'e-${r.id}')">⋮ Ações</button><div class="action-dropdown" data-action-menu="e-${r.id}">${canEditError(r)?`<button type="button" data-error-edit="${r.id}">✏ Editar</button>`:''}${canAccess('erros_historico')?`<button type="button" data-error-history="${r.id}">◷ Histórico</button>`:''}${canDo('erros_excluir')&&(currentRole()==='admin'||canAccess('erros_equipe')||String(r.criado_por||'')===String(authSession?.user?.id||''))?`<button type="button" class="danger" data-error-delete="${r.id}">🗑 Excluir</button>`:''}</div></div>`:'—'}</td>
-  </tr>`).join('')||'<tr><td colspan="11">Nenhum erro registrado neste mês.</td></tr>';
+  </tr>`).join('')||'<tr><td colspan="10">Nenhum erro registrado neste mês.</td></tr>';
 }
 function openErrorFixModal(r){
   if(errorFixSaving)return;
@@ -3217,8 +3217,6 @@ document.getElementById('errorForm').onsubmit=async e=>{
 };
 document.getElementById('errorsTableBody').onclick=async e=>{
   if(e.target.closest('[data-error-select]'))return;
-  const fixBox=e.target.closest('[data-error-fix]');
-  if(fixBox){e.preventDefault();const r=errorRows.find(x=>String(x.id)===fixBox.dataset.errorFix);if(r&&canFixError(r))openErrorFixModal(r);return}
   const reopen=e.target.closest('[data-error-reopen]');
   if(reopen){
     const r=errorRows.find(x=>String(x.id)===reopen.dataset.errorReopen);
