@@ -409,11 +409,17 @@ body.sidebar-collapsed .brand .logo-mark{display:block}
       <button type="button" class="mini" id="exportErrors">⬇ CSV</button>
     </div>
   </div>
+  <div id="errorBulkToolbar" style="display:none;gap:12px;align-items:center;flex-wrap:wrap;margin:16px 0">
+    <label style="display:flex;align-items:center;gap:7px"><input type="checkbox" id="errorSelectAll" onchange="selectAllFilteredErrors(this.checked)" style="width:auto"> Selecionar todos os erros pendentes deste filtro</label>
+    <span id="errorSelectionCount" aria-live="polite">0 selecionados</span>
+    <button type="button" class="btn primary" id="errorBulkFix" onclick="openBulkErrorFixModal()" disabled>Marcar selecionados como corrigidos</button>
+    <button type="button" class="mini" id="errorClearSelection" onclick="clearErrorSelection()" disabled>Limpar seleção</button>
+  </div>
   <div id="errorPrivacyNotice" class="setup-notice" style="display:none">Modo de lançamento: você verá somente os erros que registrou. A equipe de gestão com acesso completo continua vendo os registros do setor.</div>
   <div id="errorSetupNotice" class="setup-notice" style="display:none"></div><div id="errorKpis" class="cards" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin:18px 0 0"></div>
   <div style="overflow-x:auto">
     <table style="width:100%;border-collapse:collapse;min-width:760px">
-      <thead><tr><th>DATA</th><th>SETOR</th><th>DUPLA</th><th>CATEGORIA</th><th>TIPO DO ERRO</th><th>STATUS</th><th>CLIENTE</th><th>OBSERVAÇÃO</th><th>REGISTRADO POR</th><th>AÇÕES</th></tr></thead>
+      <thead><tr><th aria-label="Selecionar erros">SELECIONAR</th><th>DATA</th><th>SETOR</th><th>DUPLA</th><th>CATEGORIA</th><th>TIPO DO ERRO</th><th>STATUS</th><th>CLIENTE</th><th>OBSERVAÇÃO</th><th>REGISTRADO POR</th><th>AÇÕES</th></tr></thead>
       <tbody id="errorsTableBody"><tr><td colspan="10">Carregando...</td></tr></tbody>
     </table>
   </div>
@@ -2231,6 +2237,33 @@ function errIsRecurrent(r){
     return (new Date(r.data+'T12:00:00')-new Date(o.data+'T12:00:00'))/86400000<=30;
   });
 }
+let selectedErrorIds=new Set(),errorFixBatchIds=[],errorFixSaving=false;
+function bulkEligibleErrors(){return (window.errorFilteredRows||[]).filter(r=>!r.corrigido&&canFixError(r));}
+function updateErrorSelection(){
+  const eligible=bulkEligibleErrors(),ids=new Set(eligible.map(r=>String(r.id)));
+  selectedErrorIds=new Set([...selectedErrorIds].filter(id=>ids.has(id)));
+  const all=document.getElementById('errorSelectAll');
+  all.checked=eligible.length>0&&selectedErrorIds.size===eligible.length;
+  all.indeterminate=selectedErrorIds.size>0&&selectedErrorIds.size<eligible.length;
+  all.disabled=errorFixSaving||!eligible.length;
+  document.getElementById('errorBulkToolbar').style.display=eligible.length?'flex':'none';
+  document.getElementById('errorSelectionCount').textContent=selectedErrorIds.size+' selecionado'+(selectedErrorIds.size===1?'':'s')+' de '+eligible.length+' pendente'+(eligible.length===1?'':'s')+' neste filtro (todas as páginas)';
+  document.getElementById('errorBulkFix').disabled=errorFixSaving||!selectedErrorIds.size;
+  document.getElementById('errorClearSelection').disabled=errorFixSaving||!selectedErrorIds.size;
+}
+function selectErrorForBulk(id,checked){if(errorFixSaving)return;const row=bulkEligibleErrors().find(r=>String(r.id)===String(id));if(!row)return;if(checked)selectedErrorIds.add(String(id));else selectedErrorIds.delete(String(id));updateErrorSelection();}
+function selectAllFilteredErrors(checked){if(errorFixSaving)return;selectedErrorIds=checked?new Set(bulkEligibleErrors().map(r=>String(r.id))):new Set();renderErrors();}
+function clearErrorSelection(){if(errorFixSaving)return;selectedErrorIds.clear();renderErrors();}
+function openBulkErrorFixModal(){
+  if(errorFixSaving)return;
+  updateErrorSelection();
+  const rows=bulkEligibleErrors().filter(r=>selectedErrorIds.has(String(r.id)));
+  if(!rows.length)return showToast('Selecione os erros que deseja marcar como corrigidos.');
+  errorFixBatchIds=rows.map(r=>String(r.id));
+  document.getElementById('errorFixId').value='';document.getElementById('errorFixObs').value='';
+  document.getElementById('errorFixInfo').textContent='Confirmar '+rows.length+' erros selecionados como corrigidos? A observação será aplicada a todos. Os pesos de correção serão calculados para cada erro.';
+  const modal=document.getElementById('errorFixModal');modal.classList.add('open');modal.setAttribute('aria-hidden','false');
+}
 function renderErrors(){
   const sector=document.getElementById('errorSectorFilter')?.value||'';
   const emp=document.getElementById('errorEmployeeFilter').value;
@@ -2253,6 +2286,7 @@ function renderErrors(){
   });
   const rows=(st&&errorsExtended)?base.filter(r=>errStatus(r)===st):base;
   window.errorFilteredRows=rows;
+  updateErrorSelection();
   const notice=document.getElementById('errorSetupNotice');
   if(notice){notice.style.display=errorsExtended?'none':'block';notice.innerHTML='Para ativar o controle de <b>correção dos erros</b> (caixa de corrigido, prazo e atraso), rode o arquivo <b>erros-correcao.sql</b> no SQL Editor do Supabase.'}
   const kpis=document.getElementById('errorKpis');
@@ -2292,13 +2326,15 @@ function renderErrors(){
   };
   const pageRows=paginateList('errors',rows,document.getElementById('errorsTableBody'),renderErrors);
   document.getElementById('errorsTableBody').innerHTML=pageRows.map(r=>`<tr>
-    <td>${fmtDate(r.data)}</td><td>${safe(r.equipe1?.setor||r.equipe2?.setor||'Sem setor')}</td><td><b>${safe(r.equipe1?.nome||'—')}${r.funcionario2_id?' + '+safe(r.equipe2?.nome||'—'):' (sozinho)'}</b></td>
+    <td>${!r.corrigido&&canFixError(r)?`<input type="checkbox" aria-label="Selecionar erro de ${safe(r.equipe1?.nome||'funcionário')} em ${fmtDate(r.data)}" data-error-select="${r.id}" ${selectedErrorIds.has(String(r.id))?'checked':''} ${errorFixSaving?'disabled':''} onchange="selectErrorForBulk(this.dataset.errorSelect,this.checked)" style="width:auto">`:'—'}</td><td>${fmtDate(r.data)}</td><td>${safe(r.equipe1?.setor||r.equipe2?.setor||'Sem setor')}</td><td><b>${safe(r.equipe1?.nome||'—')}${r.funcionario2_id?' + '+safe(r.equipe2?.nome||'—'):' (sozinho)'}</b></td>
     <td>${safe(r.categoria||'—')}</td><td>${safe(r.tipo||'—')}${errIsRecurrent(r)?'<span class="err-badge rec" title="Mesmo tipo de erro com a mesma dupla/técnico nos últimos 30 dias">↻ Reincidente</span>':''}</td><td>${statusCell(r)}</td><td>${safe(r.cliente_nome||'—')}</td><td>${safe(r.observacao||'—')}</td>
     <td>${safe(errorAuthorName(r.criado_por))}</td>
     <td>${(canEditError(r)||(canDo('erros_excluir')&&hasSectorAccess(r.equipe1?.setor||r.equipe2?.setor||''))||canAccess('erros_historico'))?`<div class="action-menu"><button type="button" class="action-trigger" onclick="toggleEmployeeActions(event,'e-${r.id}')">⋮ Ações</button><div class="action-dropdown" data-action-menu="e-${r.id}">${canEditError(r)?`<button type="button" data-error-edit="${r.id}">✏ Editar</button>`:''}${canAccess('erros_historico')?`<button type="button" data-error-history="${r.id}">◷ Histórico</button>`:''}${canDo('erros_excluir')&&(currentRole()==='admin'||canAccess('erros_equipe')||String(r.criado_por||'')===String(authSession?.user?.id||''))?`<button type="button" class="danger" data-error-delete="${r.id}">🗑 Excluir</button>`:''}</div></div>`:'—'}</td>
-  </tr>`).join('')||'<tr><td colspan="10">Nenhum erro registrado neste mês.</td></tr>';
+  </tr>`).join('')||'<tr><td colspan="11">Nenhum erro registrado neste mês.</td></tr>';
 }
 function openErrorFixModal(r){
+  if(errorFixSaving)return;
+  errorFixBatchIds=[];
   document.getElementById('errorFixId').value=r.id;
   document.getElementById('errorFixObs').value='';
   document.getElementById('errorFixInfo').textContent=`${r.tipo||'Erro'} • ${r.equipe1?.nome||'—'}${r.funcionario2_id?' + '+(r.equipe2?.nome||'—'):''} • ${fmtDate(r.data)}`;
@@ -3109,15 +3145,32 @@ document.getElementById('cancelErrorFix').onclick=closeErrorFixModal;
 document.getElementById('errorStatusFilter').onchange=()=>{resetPage('errors');renderErrors()};
 document.getElementById('exportErrors').onclick=exportErrorsCSV;
 document.getElementById('errorFixForm').onsubmit=async e=>{
-  e.preventDefault();
-  const id=document.getElementById('errorFixId').value;
-  const r=errorRows.find(x=>String(x.id)===String(id));if(!r||!canFixError(r))return;
-  const btn=document.getElementById('saveErrorFix');btn.disabled=true;
+  e.preventDefault();if(errorFixSaving)return;
+  const ids=errorFixBatchIds.length?[...errorFixBatchIds]:[document.getElementById('errorFixId').value];
+  const rows=ids.map(id=>errorRows.find(r=>String(r.id)===String(id)));
+  if(rows.some(r=>!r||r.corrigido||!canFixError(r)))return showToast('A seleção mudou ou contém erros sem permissão. Feche e selecione os erros novamente.');
+  const obs=document.getElementById('errorFixObs').value.trim()||null;
+  const btn=document.getElementById('saveErrorFix');btn.disabled=true;errorFixSaving=true;
+  let done=0;const failed=[];
   try{
-    await sbPatchChecked(`erros_equipes?id=eq.${id}`,{corrigido:true,corrigido_em:new Date().toISOString(),corrigido_por:authSession?.user?.id||null,corrigido_obs:document.getElementById('errorFixObs').value.trim()||null,peso_final:Math.round(Number(r.peso||1)*errCfg(r.gravidade).pct)/100});
-    closeErrorFixModal();showToast('Erro marcado como corrigido!');await loadErrors();loadErrorsDashboardAlert();
-  }catch(err){console.error(err);showToast(patchErrorMsg(err))}finally{btn.disabled=false}
+    for(const r of rows){
+      try{
+        if(!canFixError(r))throw Error('Sem permissão para corrigir este erro.');
+        const body={corrigido:true,corrigido_em:new Date().toISOString(),corrigido_por:authSession?.user?.id||null,corrigido_obs:obs,peso_final:Math.round(Number(r.peso||1)*errCfg(r.gravidade).pct)/100};
+        await sbPatchChecked('erros_equipes?id=eq.'+encodeURIComponent(r.id),body);
+        Object.assign(r,body);selectedErrorIds.delete(String(r.id));done++;
+      }catch(err){failed.push(String(r.id));console.error(err);}
+    }
+    if(failed.length){
+      errorFixBatchIds=failed;
+      document.getElementById('errorFixInfo').textContent=done+' corrigidos; '+failed.length+' não puderam ser salvos. Confira sua permissão e tente novamente para os restantes.';
+      showToast(done+' corrigidos; '+failed.length+' não foram salvos.');
+    }else{errorFixBatchIds=[];closeErrorFixModal();showToast(done===1?'Erro marcado como corrigido!':done+' erros marcados como corrigidos!');}
+    await loadErrors();loadErrorsDashboardAlert();
+  }catch(err){console.error(err);showToast('Correção processada. Não foi possível atualizar a lista; recarregue para conferir.');}
+  finally{btn.disabled=false;errorFixSaving=false;renderErrors();}
 };
+
 document.getElementById('cancelError').onclick=closeErrorModal;
 document.getElementById('errorModal').onclick=e=>{if(e.target.id==='errorModal')closeErrorModal()};
 document.getElementById('closeErrorHistory').onclick=closeErrorHistory;document.getElementById('errorHistoryModal').onclick=e=>{if(e.target.id==='errorHistoryModal')closeErrorHistory()};
@@ -3163,6 +3216,7 @@ document.getElementById('errorForm').onsubmit=async e=>{
   }catch(err){console.error(err);showToast('Não foi possível salvar o erro.')}finally{btn.disabled=false}
 };
 document.getElementById('errorsTableBody').onclick=async e=>{
+  if(e.target.closest('[data-error-select]'))return;
   const fixBox=e.target.closest('[data-error-fix]');
   if(fixBox){e.preventDefault();const r=errorRows.find(x=>String(x.id)===fixBox.dataset.errorFix);if(r&&canFixError(r))openErrorFixModal(r);return}
   const reopen=e.target.closest('[data-error-reopen]');
