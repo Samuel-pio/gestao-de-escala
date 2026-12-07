@@ -773,14 +773,14 @@ body.sidebar-collapsed .brand .logo-mark{display:block}
       <div class="field"><label for="autoPlantaoCity">Cidade</label><select id="autoPlantaoCity" required><option value="">Selecione a cidade...</option></select></div>
       <div class="field"><label for="autoPlantaoStart">Início da primeira semana</label><input id="autoPlantaoStart" type="date" required></div>
       <div class="field"><label for="autoPlantaoUntil">Gerar até</label><input id="autoPlantaoUntil" type="date" required></div>
-      <div class="field"><label for="autoPlantaoSize">Formato do plantão</label><select id="autoPlantaoSize"><option value="2">Dupla (2 técnicos)</option><option value="1">Individual (1 técnico)</option></select></div>
+      <div class="field"><label for="autoPlantaoSize">Formato do plantão</label><select id="autoPlantaoSize"><option value="2">Dupla (2 técnicos)</option><option value="1">Individual (1 técnico)</option><option value="hibrida">Híbrida (duplas e individuais)</option></select></div>
       <div class="field"><label for="autoPlantaoPeriod">Período do plantão</label><select id="autoPlantaoPeriod"><option value="terca_segunda">Terça a segunda (sem domingo)</option></select></div>
       
       <div class="field full" id="autoPlantaoSoloHint" style="display:none"><p style="margin:0;font-size:14px;color:#8a5a00;background:#fffaf0;border:1px dashed #ffb840;border-radius:10px;padding:9px 12px">Cidade com um único técnico: o plantão é individual. Não é gerada folga automática após o plantão.</p></div>
       
       <div class="field full">
         <label>Ordem do rodízio</label>
-        <p style="font-size:13px;color:#6f6e63;margin:4px 0 8px">Use ↑ e ↓ para definir quem vem primeiro. A cada semana o sistema seleciona 1 ou 2 técnicos, conforme o formato. Quem estiver de férias será pulado automaticamente.</p>
+        <p style="font-size:13px;color:#6f6e63;margin:4px 0 8px">Use ↑ e ↓ para definir quem vem primeiro. No formato híbrido, cada dupla ou pessoa sozinha ocupa uma semana. Quem estiver de férias será pulado; duplas configuradas permanecem juntas.</p>
         <div id="autoPlantaoOrder" style="border:1px solid #dcdacb;border-radius:10px;overflow:hidden"><div style="padding:12px;color:#6f6e63">Selecione um setor.</div></div>
       </div>
     </div>
@@ -1579,6 +1579,7 @@ function fillPlantaoEmployees(){
 let plantaoSoloApplied=false;
 
 let autoPlantaoOrder=[];
+let autoHybridConfigured=false,autoPreviewSignature="";
 let autoSoloApplied=false;
 let autoPlantaoPreviewRows=[];
 function fillAutoPlantaoSectors(){
@@ -1609,24 +1610,67 @@ function loadAutoPlantaoEmployees(){
   const sector=document.getElementById('autoPlantaoSector').value;
   const city=document.getElementById('autoPlantaoCity').value;
   autoPlantaoOrder=(sector&&city)?teamCache.filter(e=>e.setor===sector&&e.cidade===city&&e.pode_plantao!==false).map(e=>({id:e.id,nome:e.nome})):[];
+  autoHybridConfigured=false;
   const sizeSel=document.getElementById('autoPlantaoSize');
   const solo=autoPlantaoOrder.length===1;
   if(solo){if(!autoSoloApplied){sizeSel.value='1';autoSoloApplied=true}}
   else if(autoSoloApplied){sizeSel.value='2';autoSoloApplied=false}
   document.getElementById('autoPlantaoSoloHint').style.display=solo?'block':'none';
+  if(sizeSel.value==='hibrida')configureAutoHybrid();
   syncAutoPlantaoPeriod();
   renderAutoPlantaoOrder();
   document.getElementById('autoPlantaoPreview').style.display='none';
   document.getElementById('saveAutoPlantao').disabled=true;
 }
+function resetAutoPlantaoPreview(){
+  autoPlantaoPreviewRows=[];autoPreviewSignature='';
+  document.getElementById('autoPlantaoPreview').style.display='none';
+  document.getElementById('saveAutoPlantao').disabled=true;
+}
+function autoPlantaoSignature(){return JSON.stringify(['autoPlantaoSector','autoPlantaoCity','autoPlantaoStart','autoPlantaoUntil','autoPlantaoSize'].map(id=>document.getElementById(id).value).concat(autoPlantaoOrder.map(e=>[e.id,!!e.solo])));}
+function configureAutoHybrid(){
+  if(autoHybridConfigured)return;
+  autoPlantaoOrder.forEach(e=>e.solo=false);
+  const normalize=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+  const city=normalize(document.getElementById('autoPlantaoCity').value),sector=document.getElementById('autoPlantaoSector').value;
+  if(city==='buritis'&&operationalSector(sector)){
+    const names=['Bruno rodrigues','Erick viana','João Marcos','Augusto','Leonardo','Wandesom','Diego','Mak Gregory','Daniel','Jose Filho','Eliezer Samuel','Lucas','Jhonattan'];
+    const wanted=names.map(name=>autoPlantaoOrder.find(e=>normalize(e.nome)===normalize(name)));
+    if(wanted.every(Boolean)&&new Set(wanted.map(e=>String(e.id))).size===13&&autoPlantaoOrder.length===13){
+      autoPlantaoOrder=wanted;autoPlantaoOrder[12].solo=true;
+    }else{
+      const solo=autoPlantaoOrder.find(e=>normalize(e.nome)==='jhonattan');
+      if(solo){autoPlantaoOrder=autoPlantaoOrder.filter(e=>e!==solo).concat(solo);solo.solo=true;}
+      else if(autoPlantaoOrder.length%2)autoPlantaoOrder.at(-1).solo=true;
+    }
+  }else if(autoPlantaoOrder.length%2)autoPlantaoOrder.at(-1).solo=true;
+  autoHybridConfigured=true;
+}
+function autoHybridUnits(){
+  const units=[];
+  for(let i=0;i<autoPlantaoOrder.length;i++){
+    const person=autoPlantaoOrder[i];
+    if(person.solo){units.push([person]);continue;}
+    const partner=autoPlantaoOrder[i+1];
+    if(!partner||partner.solo)throw Error('Dupla incompleta para '+person.nome+'. Coloque o parceiro logo abaixo ou marque “Sozinho”.');
+    units.push([person,partner]);i++;
+  }
+  return units;
+}
+function setAutoPlantaoSolo(index,solo){autoPlantaoOrder[index].solo=solo;resetAutoPlantaoPreview();renderAutoPlantaoOrder();}
+function changeAutoPlantaoMode(){
+  if(document.getElementById('autoPlantaoSize').value==='hibrida')configureAutoHybrid();
+  resetAutoPlantaoPreview();renderAutoPlantaoOrder();
+}
 function renderAutoPlantaoOrder(){
   const box=document.getElementById('autoPlantaoOrder');
-  if(!autoPlantaoOrder.length){box.innerHTML='<div style="padding:12px;color:#6f6e63">Selecione setor e cidade (ou não há técnicos autorizados para plantão nessa combinação).</div>';return}
-  box.innerHTML=autoPlantaoOrder.map((e,i)=>`<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:${i?'1px solid #eceadf':'0'}">
-    <b style="width:28px">${i+1}.</b><span style="flex:1">${safe(e.nome)}</span>
-    <button type="button" class="mini-btn mutebtn" onclick="moveAutoPlantao(${i},-1)" ${i===0?'disabled':''}>↑</button>
-    <button type="button" class="mini-btn mutebtn" onclick="moveAutoPlantao(${i},1)" ${i===autoPlantaoOrder.length-1?'disabled':''}>↓</button>
-  </div>`).join('');
+  if(!autoPlantaoOrder.length){box.innerHTML='<div style="padding:12px;color:#6f6e63">Selecione setor e cidade (ou não há técnicos autorizados para plantão nessa combinação).</div>';return;}
+  const hybrid=document.getElementById('autoPlantaoSize').value==='hibrida';
+  const labels=new Map();let warning='';
+  if(hybrid){try{autoHybridUnits().forEach((unit,i)=>unit.forEach(e=>labels.set(e.id,(unit.length===1?'Individual':'Dupla')+' · semana '+(i+1))));}catch(e){warning=e.message;}}
+  box.innerHTML=(hybrid?'<p style="padding:10px;margin:0">Cada dupla ou pessoa sozinha ocupa uma semana. Marque quem ficará sozinho; os demais formam duplas consecutivas na lista.</p>':'')+
+    autoPlantaoOrder.map((e,i)=>`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;border-top:1px solid #eceadf"><b>${i+1}.</b><span style="flex:1;min-width:120px">${safe(e.nome)}${hybrid?'<small style="display:block">'+safe(labels.get(e.id)||'Confira a dupla')+'</small>':''}</span>${hybrid?'<label style="display:flex;gap:5px;align-items:center"><input type="checkbox" style="width:auto" '+(e.solo?'checked':'')+' onchange="setAutoPlantaoSolo('+i+',this.checked)"> Sozinho</label>':''}<button type="button" class="mini-btn mutebtn" onclick="moveAutoPlantao(${i},-1)" ${i===0?'disabled':''}>↑</button><button type="button" class="mini-btn mutebtn" onclick="moveAutoPlantao(${i},1)" ${i===autoPlantaoOrder.length-1?'disabled':''}>↓</button></div>`).join('')+
+    (warning?'<p style="padding:10px;color:#b91c1c">'+safe(warning)+'</p>':'');
 }
 function moveAutoPlantao(index,dir){
   const j=index+dir;if(j<0||j>=autoPlantaoOrder.length)return;
@@ -1659,6 +1703,7 @@ function syncAutoPlantaoPeriod(){
 }
 function periodHasSunday(start,end){for(let d=new Date(start+'T12:00:00'),last=new Date(end+'T12:00:00');d<=last;d.setDate(d.getDate()+1))if(d.getDay()===0)return true;return false;}
 async function buildAutoPlantaoPreview(){
+  resetAutoPlantaoPreview();
   const sector=document.getElementById('autoPlantaoSector').value;
   const start=document.getElementById('autoPlantaoStart').value;
   const until=document.getElementById('autoPlantaoUntil').value;
@@ -1677,6 +1722,8 @@ async function buildAutoPlantaoPreview(){
     const vacations=await sb(`solicitacoes?select=funcionario_id,data_inicial,data_final,status,equipe(nome)&status=eq.Férias&data_inicial=lte.${until}&data_final=gte.${start}&order=data_inicial.asc`);
     const existing=((await sb(`plantoes?select=id,funcionario_id,data_inicial,data_final,observacao,equipe:equipe!plantoes_funcionario_id_fkey(nome,setor,cidade)&data_inicial=lte.${until}&data_final=gte.${start}`))||[]).filter(p=>p.equipe?.cidade===city&&p.equipe?.setor===sector&&p.data_inicial!==p.data_final&&!(p.observacao||'').startsWith('Plantão de feriado'));
 
+    const hybrid=document.getElementById('autoPlantaoSize').value==='hibrida';
+    const hybridUnits=hybrid?autoHybridUnits():[];
     const size=Number(document.getElementById('autoPlantaoSize').value)||2;
     const rows=[];let weekStart=start;let cursor=0;let guard=0;
 
@@ -1688,8 +1735,15 @@ async function buildAutoPlantaoPreview(){
       let weekEnd=addDaysIso(weekStart,durationDays);
       if(weekEnd>until)weekEnd=until;
 
-      const chosen=[],skipped=[];let tries=0;
-      while(chosen.length<size&&tries<autoPlantaoOrder.length*2){
+      const chosen=[],skipped=[];let tries=0,rowSize=size;
+      if(hybrid){
+        while(!chosen.length&&tries<hybridUnits.length){
+          const unit=hybridUnits[cursor%hybridUnits.length];cursor++;tries++;rowSize=unit.length;
+          const away=unit.filter(cand=>vacations.some(v=>String(v.funcionario_id)===String(cand.id)&&shiftOverlaps({data_inicial:weekStart,data_final:weekEnd,equipe:{setor:sector}},v.data_inicial,v.data_final)));
+          if(away.length){skipped.push(unit.map(e=>e.nome).join(' + ')+' (férias: '+away.map(e=>e.nome).join(', ')+')');continue;}
+          chosen.push(...unit);
+        }
+      }else while(chosen.length<size&&tries<autoPlantaoOrder.length*2){
         const cand=autoPlantaoOrder[cursor%autoPlantaoOrder.length];cursor++;tries++;
         if(chosen.some(x=>x.id===cand.id))continue;
         const vac=vacations.find(v=>v.funcionario_id===cand.id&&shiftOverlaps({data_inicial:weekStart,data_final:weekEnd,equipe:{setor:sector}},v.data_inicial,v.data_final));
@@ -1702,13 +1756,14 @@ async function buildAutoPlantaoPreview(){
       }
 
       const conflict=existing.find(p=>shiftOverlaps(p,weekStart,weekEnd));
-      rows.push({data_inicial:weekStart,data_final:weekEnd,funcionarios:chosen,skipped,conflict,size,period,sector});
+      rows.push({data_inicial:weekStart,data_final:weekEnd,funcionarios:chosen,skipped,conflict,size:rowSize,period,sector});
 
       // Próximo bloco: 7 dias depois, independentemente do tipo.
       weekStart=addDaysIso(weekStart,7);
     }
 
     autoPlantaoPreviewRows=rows;
+    autoPreviewSignature=autoPlantaoSignature();
     const box=document.getElementById('autoPlantaoPreview');box.style.display='block';
 
     box.innerHTML=`<h3 style="margin:0 0 10px">Prévia da escala</h3>`+rows.map(r=>{
@@ -1722,11 +1777,13 @@ async function buildAutoPlantaoPreview(){
     if(invalid)showToast('Revise a prévia: há semana sem funcionário ou conflito com plantão existente.');
   }catch(e){
     console.error(e);
-    showToast('Não foi possível montar a prévia da escala.');
+    resetAutoPlantaoPreview();
+    showToast(e.message||'Não foi possível montar a prévia da escala.');
   }
 }
 async function saveAutoPlantaoScale(){
-  if(!autoPlantaoPreviewRows.length)return;
+  if(!autoPlantaoPreviewRows.length||document.getElementById('saveAutoPlantao').disabled)return;
+  if(autoPreviewSignature!==autoPlantaoSignature()){resetAutoPlantaoPreview();return showToast('As opções mudaram. Visualize a escala novamente antes de gerar.');}
   const btn=document.getElementById('saveAutoPlantao');btn.disabled=true;btn.textContent='Gerando...';
   try{
     for(const row of autoPlantaoPreviewRows)await sb('plantoes',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({funcionario_id:row.funcionarios[0].id,funcionario2_id:row.funcionarios[1]?.id??null,data_inicial:row.data_inicial,data_final:row.data_final,observacao:'Gerado automaticamente pelo rodízio de plantão'+(operationalSector(row.sector)?' — terça a segunda, sem domingo; sem folga automática após o plantão':''),folga_gerada:false})});
@@ -3411,7 +3468,8 @@ document.getElementById('agendaSectorFilter').onchange=()=>{
   fillAgendaNoteEmployees();renderAgenda();
 };
 document.getElementById('addHolidayBtn').onclick=addHoliday;
-document.getElementById('autoPlantaoSize').onchange=()=>{document.getElementById('autoPlantaoPreview').style.display='none';document.getElementById('saveAutoPlantao').disabled=true};
+document.getElementById('autoPlantaoSize').onchange=changeAutoPlantaoMode;
+['autoPlantaoStart','autoPlantaoUntil'].forEach(id=>document.getElementById(id).addEventListener('input',resetAutoPlantaoPreview));
 document.getElementById('autoPlantaoPeriod').onchange=()=>{
   document.getElementById('autoPlantaoPreview').style.display='none';
   document.getElementById('saveAutoPlantao').disabled=true;
