@@ -251,6 +251,7 @@ body.sidebar-collapsed .brand .logo-mark{display:block}
 #osTypesView th {background:#edf0f2;font-weight:700;}
 #osTypesView th:nth-child(1) {width:20%;}
 #osTypesView th:nth-child(2) {width:45%;}
+#osTypesView th:nth-child(2) {text-align:center;}
 #osTypesView th:nth-child(3) {width:35%;}
 #osTypesView tbody tr:nth-child(even) {background:#f7f8f9;}
 #osTypesView tbody tr:hover {background:#eef2f5;}
@@ -1553,7 +1554,7 @@ function renderOsTypes(){
  const body=document.getElementById('osTypesBody'); if(!canAccess('tipos_os')){body.innerHTML='';return;}
  const norm=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  const q=norm(document.getElementById('osTypesSearch').value.trim());
- const matches=OS_TYPES.filter(r=>norm(r.join(' ')).includes(q));
+ const matches=OS_TYPES.filter(r=>norm(r.join(' ')).includes(q)).sort((a,b)=>a[0].localeCompare(b[0],'pt-BR',{sensitivity:'base'}));
  body.innerHTML=matches.map(r=>'<tr><td><b>'+safe(r[0])+'</b></td><td>'+safe(r[1])+'</td><td>'+safe(r[2]||'—')+'</td></tr>').join('')||'<tr><td colspan="3">Nenhuma orientação encontrada.</td></tr>';
  document.getElementById('osTypesCount').textContent=matches.length+' de '+OS_TYPES.length+' orientações';
 }
