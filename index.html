@@ -237,6 +237,26 @@ body.sidebar-collapsed .brand .logo-mark{display:block}
 }
 
 @media print { body.printing-reports * { visibility:hidden !important; } body.printing-reports #reportsView, body.printing-reports #reportsView * { visibility:visible !important; } body.printing-reports #reportsView { display:block !important; position:absolute !important; inset:0 auto auto 0 !important; width:100% !important; margin:0 !important; padding:0 !important; } body.printing-reports .sidebar, body.printing-reports nav, body.printing-reports button, body.printing-reports input, body.printing-reports select { display:none !important; } body.printing-reports .box, body.printing-reports .card { box-shadow:none !important; break-inside:avoid; } body.printing-reports table { width:100% !important; min-width:0 !important; font-size:10px !important; } body.printing-reports #reportsView .grid { display:block !important; } body.printing-reports #reportsView .side { display:grid !important; grid-template-columns:1fr 1fr !important; gap:10px !important; } }
+
+/* Tipos de OS: layout de consulta, isolado das demais abas */
+#osTypesView header {margin-bottom:22px;}
+#osTypesView header p {font-size:15px;line-height:1.5;}
+#osTypesView > .box {padding:22px;}
+#osTypesView .requests-toolbar {display:flex;align-items:center;flex-wrap:wrap;gap:12px 16px;margin-bottom:24px;}
+#osTypesView .requests-toolbar label {font-size:15px;font-weight:600;}
+#osTypesView #osTypesSearch {box-sizing:border-box;width:340px;max-width:100%;min-height:42px;padding:10px 14px;border:1px solid #cbd0d5;border-radius:8px;font-size:15px;}
+#osTypesView #osTypesCount {margin-left:auto;font-size:13px;}
+#osTypesView table {width:100%;table-layout:fixed;border-collapse:collapse;white-space:normal;}
+#osTypesView th,#osTypesView td {padding:16px 20px;text-align:left;vertical-align:top;font-size:15px;line-height:1.6;white-space:normal;overflow-wrap:anywhere;border-bottom:1px solid #e4e7eb;}
+#osTypesView th {background:#edf0f2;font-weight:700;}
+#osTypesView th:nth-child(1) {width:20%;}
+#osTypesView th:nth-child(2) {width:45%;}
+#osTypesView th:nth-child(3) {width:35%;}
+#osTypesView tbody tr:nth-child(even) {background:#f7f8f9;}
+#osTypesView tbody tr:hover {background:#eef2f5;}
+#osTypesView tbody tr:last-child td {border-bottom:0;}
+@media(max-width:700px){#osTypesView > .box {padding:12px;}#osTypesView th,#osTypesView td {padding:12px 14px;}#osTypesView #osTypesCount {margin-left:0;}}
+
 </style></head><body>
 <div class="login-screen" id="loginScreen">
   <div class="login-card">
