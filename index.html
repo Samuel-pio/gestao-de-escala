@@ -275,6 +275,40 @@ body.sidebar-collapsed .brand .logo-mark{display:block}
 #osTypesView tbody tr:hover td:first-child {border-left-color:#ad6500;}
 
 
+#attendanceTypesView header {margin-bottom:22px;}
+#attendanceTypesView header p {font-size:15px;line-height:1.5;}
+#attendanceTypesView > .box {padding:22px;}
+#attendanceTypesView .requests-toolbar {display:flex;align-items:center;flex-wrap:wrap;gap:12px 16px;margin-bottom:24px;}
+#attendanceTypesView .requests-toolbar label {font-size:15px;font-weight:600;}
+#attendanceTypesView #attendanceTypesSearch {box-sizing:border-box;width:340px;max-width:100%;min-height:42px;padding:10px 14px;border:1px solid #cbd0d5;border-radius:8px;font-size:15px;}
+#attendanceTypesView #attendanceTypesCount {margin-left:auto;font-size:13px;}
+#attendanceTypesView table {width:100%;table-layout:fixed;border-collapse:collapse;white-space:normal;}
+#attendanceTypesView th,#attendanceTypesView td {padding:16px 20px;text-align:left;vertical-align:top;font-size:15px;line-height:1.6;white-space:normal;overflow-wrap:anywhere;border-bottom:1px solid #e4e7eb;}
+#attendanceTypesView th {background:#edf0f2;font-weight:700;}
+#attendanceTypesView th:nth-child(1) {width:20%;}
+#attendanceTypesView th:nth-child(2) {width:45%;}
+#attendanceTypesView th:nth-child(2) {text-align:center;}
+#attendanceTypesView th:nth-child(3) {width:35%;text-align:center;}
+#attendanceTypesView tbody tr:nth-child(even) {background:#f7f8f9;}
+#attendanceTypesView tbody tr:hover {background:#eef2f5;}
+#attendanceTypesView tbody tr:last-child td {border-bottom:0;}
+@media(max-width:700px){#attendanceTypesView > .box {padding:12px;}#attendanceTypesView th,#attendanceTypesView td {padding:12px 14px;}#attendanceTypesView #attendanceTypesCount {margin-left:0;}}
+#attendanceTypesView header h1 {border-left:5px solid #ff9c00;padding-left:12px;}
+#attendanceTypesView > .box {border-top:4px solid #ff9c00;}
+#attendanceTypesView .requests-toolbar label {color:#171717;font-size:17px;}
+#attendanceTypesView #attendanceTypesSearch {width:400px;min-height:46px;font-size:16px;padding-left:42px;border-color:#b9b5a8;background:white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23745320' stroke-width='2'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='m16 16 5 5'/%3E%3C/svg%3E") no-repeat 13px center;}
+#attendanceTypesView #attendanceTypesSearch:focus {outline:2px solid #ff9c00;outline-offset:2px;}
+#attendanceTypesView #attendanceTypesCount {color:#654000;background:#fff0d4;padding:7px 12px;border-radius:20px;font-weight:600;font-size:15px;}
+#attendanceTypesView table {border:1px solid #e0d8ca;}
+#attendanceTypesView th {background:#ff9c00;color:#111;font-size:19px;font-weight:700;border-bottom:3px solid #c47700;}
+#attendanceTypesView td {font-size:17px;color:#242424;border-bottom:1px solid #d8d4cc;}
+#attendanceTypesView td:first-child {font-size:18px;color:#111;border-left:3px solid #ff9c00;}
+#attendanceTypesView td:nth-child(3) {background:#fff3df;color:#633b08;border-left:1px solid #e9d6b4;}
+#attendanceTypesView tbody tr:nth-child(even) {background:#f3f3f1;}
+#attendanceTypesView tbody tr:nth-child(even) td:nth-child(3) {background:#ffecd0;}
+#attendanceTypesView tbody tr:hover td {background:#ffe3b3;}
+#attendanceTypesView tbody tr:hover td:first-child {border-left-color:#ad6500;}
+#attendanceTypesView th:nth-child(1){width:35%;text-align:center} #attendanceTypesView th:nth-child(2){width:65%;text-align:center} #guidesChildren .nav{padding-left:24px} #guidesChildren[hidden]{display:none!important} #guidesToggle{cursor:pointer}
 </style></head><body>
 <div class="login-screen" id="loginScreen">
   <div class="login-card">
@@ -296,7 +330,7 @@ body.sidebar-collapsed .brand .logo-mark{display:block}
   </div>
 </div>
 <div class="app" id="appShell" style="display:none"><aside><button class="sidebar-toggle" id="sidebarToggle" title="Recolher menu" aria-label="Recolher menu">‹</button><div class="brand"><svg class="logo-full" role="img" aria-label="Conex Internet" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 281.53 100.84"><path fill="#FF9C00" d="M85.68 55.24C73.69 55.24 63.98 45.52 63.98 33.53C63.98 21.54 73.69 11.82 85.68 11.82C97.67 11.82 107.39 21.54 107.39 33.53C107.39 45.52 97.67 55.24 85.68 55.24M85.68 2.00C68.27 2.00 54.16 16.12 54.16 33.53C54.16 50.94 68.27 65.05 85.68 65.05C103.10 65.05 117.21 50.94 117.21 33.53C117.21 16.12 103.10 2.00 85.68 2.00"/><path fill="#FF9C00" d="M99.89 33.53C99.89 41.37 93.53 47.73 85.68 47.73C77.84 47.73 71.48 41.37 71.48 33.53C71.48 25.68 77.84 19.33 85.68 19.33C93.53 19.33 99.89 25.68 99.89 33.53"/><path fill="#FFFFFF" d="M44.14 24.49C42.02 22.42 38.37 19.77 31.76 19.77C25.23 19.77 17.26 23.20 17.26 34.13C17.26 45.06 24.89 48.91 32.69 48.91C37.95 48.91 42.69 47.27 45.07 44.70L53.29 52.13C48.63 57.27 41.17 60.20 31.00 60.20C14.29 60.20 2.00 49.84 2.00 34.34C2.00 18.99 14.89 8.56 31.33 8.56C41.51 8.56 48.04 11.13 54.05 18.27L44.14 24.49"/><path fill="#FFFFFF" d="M122.22 59.20L122.22 9.56L135.45 9.56L160.37 41.13L160.37 9.56L173.69 9.56L173.69 59.20L158.26 59.20L135.54 30.84L135.54 59.20L122.22 59.20"/><path fill="#FFFFFF" d="M195.02 20.77L195.02 28.27L211.98 28.27L211.98 38.77L195.02 38.77L195.02 47.92L220.37 47.92L220.37 59.20L181.12 59.20L181.12 9.56L219.61 9.56L219.61 20.77L195.02 20.77"/><path fill="#FFFFFF" d="M239.01 59.20L223.06 59.20L242.06 32.84L223.83 9.56L239.68 9.56L251.64 24.70L263.59 9.56L279.36 9.56L259.44 34.56L279.53 59.20L263.17 59.20L250.53 43.34L239.01 59.20"/><path fill="#FF9C00" fill-rule="evenodd" d="M53.58 82.21L57.19 82.21L57.19 98.84L53.58 98.84Z"/><path fill="#FF9C00" d="M69.37 82.21L72.89 82.21L79.83 92.96L79.83 82.21L83.45 82.21L83.45 98.84L79.95 98.84L72.99 88.09L72.99 98.84L69.37 98.84L69.37 82.21"/><path fill="#FF9C00" d="M99.58 85.23L94.72 85.23L94.72 82.21L108.04 82.21L108.04 85.23L103.19 85.23L103.19 98.84L99.58 98.84L99.58 85.23"/><path fill="#FF9C00" d="M119.31 82.21L130.85 82.21L130.85 85.23L122.93 85.23L122.93 89.09L128.76 89.09L128.76 91.99L122.93 91.99L122.93 95.82L130.85 95.82L130.85 98.84L119.31 98.84L119.31 82.21"/><path fill="#FF9C00" d="M148.85 90.18C149.77 90.18 150.49 89.98 151.03 89.59C151.56 89.19 151.82 88.56 151.82 87.71C151.82 86.80 151.56 86.17 151.04 85.79C150.52 85.42 149.79 85.23 148.85 85.23L145.90 85.23L145.90 90.18L148.85 90.18M142.29 82.21L149.49 82.21C151.38 82.21 152.85 82.69 153.90 83.63C154.96 84.57 155.49 85.93 155.49 87.71C155.49 88.94 155.20 90.00 154.63 90.86C154.06 91.72 153.25 92.35 152.20 92.75L155.37 98.84L151.66 98.84L148.73 93.20L145.90 93.20L145.90 98.84L142.29 98.84L142.29 82.21"/><path fill="#FF9C00" d="M167.19 82.21L170.71 82.21L177.65 92.96L177.65 82.21L181.27 82.21L181.27 98.84L177.77 98.84L170.80 88.09L170.80 98.84L167.19 98.84L167.19 82.21"/><path fill="#FF9C00" d="M193.42 82.21L204.95 82.21L204.95 85.23L197.03 85.23L197.03 89.09L202.86 89.09L202.86 91.99L197.03 91.99L197.03 95.82L204.95 95.82L204.95 98.84L193.42 98.84L193.42 82.21"/><path fill="#FF9C00" d="M220.36 85.23L215.51 85.23L215.51 82.21L228.83 82.21L228.83 85.23L223.98 85.23L223.98 98.84L220.36 98.84L220.36 85.23"/></svg><svg class="logo-mark" role="img" aria-label="Conex" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 63.05 63.05"><path fill="#FF9C00" d="M31.53 53.24C19.54 53.24 9.82 43.52 9.82 31.53C9.82 19.54 19.54 9.82 31.53 9.82C43.52 9.82 53.23 19.54 53.23 31.53C53.23 43.52 43.52 53.24 31.53 53.24M31.53 0.00C14.11 0.00 0.00 14.12 0.00 31.53C0.00 48.94 14.11 63.05 31.53 63.05C48.94 63.05 63.05 48.94 63.05 31.53C63.05 14.12 48.94 0.00 31.53 0.00"/><path fill="#FF9C00" d="M45.73 31.53C45.73 39.37 39.37 45.73 31.53 45.73C23.68 45.73 17.32 39.37 17.32 31.53C17.32 23.68 23.68 17.33 31.53 17.33C39.37 17.33 45.73 23.68 45.73 31.53"/></svg></div><nav>
-<div class="nav on" id="dashboardNav" data-label="Dashboard">▦ <span>Dashboard</span></div><div class="nav" id="agendaNav" data-label="Agenda">▣ <span>Agenda</span></div><div class="nav" id="openRequestNav" data-label="Nova Solicitação">＋ <span>Nova Solicitação</span></div><div class="nav" id="requestsNav" data-label="Solicitações">☷ <span>Solicitações</span></div><div class="nav" id="historyNav" data-label="Histórico">↺ <span>Histórico</span></div><div class="nav" id="teamNav" data-label="Funcionários">👥 <span>Funcionários</span></div><div class="nav" id="plantaoNav" data-label="Plantões">🟠 <span>Plantões</span></div><div class="nav" id="errorsNav" data-label="Erros da Equipe">⚠️ <span>Erros da Equipe</span></div><div class="nav" id="airNav" data-label="Manutenções Preventivas">🛠️ <span>Manutenções Preventivas</span></div><div class="nav" id="usersNav" data-label="Usuários">👤 <span>Usuários</span></div><div class="nav" id="osTypesNav" data-label="Tipos de OS" style="display:none">☷ <span>Tipos de OS</span></div><div class="nav" id="reportsNav" data-label="Relatórios">▤ <span>Relatórios</span></div>
+<div class="nav on" id="dashboardNav" data-label="Dashboard">▦ <span>Dashboard</span></div><div class="nav" id="agendaNav" data-label="Agenda">▣ <span>Agenda</span></div><div class="nav" id="openRequestNav" data-label="Nova Solicitação">＋ <span>Nova Solicitação</span></div><div class="nav" id="requestsNav" data-label="Solicitações">☷ <span>Solicitações</span></div><div class="nav" id="historyNav" data-label="Histórico">↺ <span>Histórico</span></div><div class="nav" id="teamNav" data-label="Funcionários">👥 <span>Funcionários</span></div><div class="nav" id="plantaoNav" data-label="Plantões">🟠 <span>Plantões</span></div><div class="nav" id="errorsNav" data-label="Erros da Equipe">⚠️ <span>Erros da Equipe</span></div><div class="nav" id="airNav" data-label="Manutenções Preventivas">🛠️ <span>Manutenções Preventivas</span></div><div class="nav" id="usersNav" data-label="Usuários">👤 <span>Usuários</span></div><div id="guidesMenu" style="display:none"><div class="nav" id="guidesToggle" role="button" tabindex="0" aria-expanded="false" data-label="Central de Orientações">▤ <span>Central de Orientações</span><span id="guidesArrow" style="margin-left:auto">⌄</span></div><div id="guidesChildren" hidden><div class="nav" id="osTypesNav" data-label="Tipos de OS" style="display:none">☷ <span>Tipos de OS</span></div><div class="nav" id="attendanceTypesNav" data-label="Tipos de Atendimentos HubSoft" style="display:none">☷ <span>Tipos de Atendimentos HubSoft</span></div></div></div><div class="nav" id="reportsNav" data-label="Relatórios">▤ <span>Relatórios</span></div>
 </nav><div class="profile"><div class="avatar">SP</div><div><b id="profileName">Administrador</b><small id="profileEmail">Conectado</small></div><button class="logout-btn" id="logoutBtn">Sair</button></div></aside>
 <main><div id="dashboardView"><header><div><h1 id="dashboardGreeting">Olá 👋</h1><p>Acompanhe a escala e as solicitações da equipe.</p></div><div class="alert-wrap">
 <button class="bell" id="alertBell" type="button" title="Alertas">🔔<span class="alert-badge" id="alertBellBadge">0</span></button>
@@ -487,6 +521,7 @@ body.sidebar-collapsed .brand .logo-mark{display:block}
 </div>
 </section>
 <section id="osTypesView" style="display:none"><header><div><h1>Tipos de OS</h1><p>Guia de consulta para classificação das ordens de serviço.</p></div></header><div class="box"><div class="requests-toolbar"><label for="osTypesSearch">Pesquisar orientação</label><input id="osTypesSearch" type="search" placeholder="Pesquisar tipo de OS..." autocomplete="off"><span id="osTypesCount" aria-live="polite"></span></div><div style="overflow-x:auto"><table style="min-width:680px;white-space:normal"><thead><tr><th>Tipo de OS</th><th>Quando utilizar</th><th>Atenção / Exemplo</th></tr></thead><tbody id="osTypesBody"></tbody></table></div></div></section>
+<section id="attendanceTypesView" style="display:none"><header><div><h1>Tipos de Atendimentos HubSoft</h1><p>Guia de consulta para classificação dos atendimentos HubSoft.</p></div></header><div class="box"><div class="requests-toolbar"><label for="attendanceTypesSearch">Pesquisar orientação</label><input id="attendanceTypesSearch" type="search" placeholder="Pesquisar atendimento..." autocomplete="off"><span id="attendanceTypesCount" aria-live="polite"></span></div><div style="overflow-x:auto"><table style="min-width:680px;white-space:normal"><thead><tr><th>Abertura</th><th>A que se refere o atendimento</th></tr></thead><tbody id="attendanceTypesBody"></tbody></table></div></div></section>
 <section id="reportsView" style="display:none">
   <header>
     <div>
@@ -925,7 +960,7 @@ function showLogin(){
   setTimeout(()=>document.getElementById('loginEmail').focus(),50);
 }
 
-const ALL_PERMISSIONS=['dashboard','dashboard_plantoes_todos','agenda','nova_solicitacao','solicitacoes','historico','equipe','plantoes','erros_equipe','erros_lancar','erros_editar','erros_historico','pendencias_responsavel','manutencoes','relatorios','tipos_os'];
+const ALL_PERMISSIONS=['dashboard','dashboard_plantoes_todos','agenda','nova_solicitacao','solicitacoes','historico','equipe','plantoes','erros_equipe','erros_lancar','erros_editar','erros_historico','pendencias_responsavel','manutencoes','relatorios','tipos_os','tipos_atendimentos'];
 let currentCargoName='';
 let currentCargoPermissionCodes=null;
 async function loadCurrentCargoPermissions(){
@@ -940,7 +975,7 @@ const ACTION_PERMISSIONS=['plantoes_excluir','solicitacoes_excluir','erros_exclu
 const PERMISSION_PRESETS={
   visualizador:['dashboard','agenda','historico','relatorios'],
   operador:['dashboard','agenda','nova_solicitacao','solicitacoes','historico','equipe','plantoes','manutencoes','relatorios'],
-  supervisor:ALL_PERMISSIONS.filter(x=>x!=='erros_lancar'&&x!=='tipos_os').concat(ACTION_PERMISSIONS)
+  supervisor:ALL_PERMISSIONS.filter(x=>x!=='erros_lancar'&&x!=='tipos_os'&&x!=='tipos_atendimentos').concat(ACTION_PERMISSIONS)
 };
 async function sbDelete(path){
   const rows=await sb(path,{method:'DELETE',headers:{Prefer:'return=representation'}});
@@ -985,7 +1020,7 @@ function bindDateFilter(prefix,key,fn){
 }
 const NAV_PERMISSION={
   dashboardNav:'dashboard',agendaNav:'agenda',openRequestNav:'nova_solicitacao',
-  requestsNav:'solicitacoes',historyNav:'historico',teamNav:'equipe',plantaoNav:'plantoes',errorsNav:'erros_equipe',airNav:'manutencoes',reportsNav:'relatorios',osTypesNav:'tipos_os'
+  requestsNav:'solicitacoes',historyNav:'historico',teamNav:'equipe',plantaoNav:'plantoes',errorsNav:'erros_equipe',airNav:'manutencoes',reportsNav:'relatorios',osTypesNav:'tipos_os',attendanceTypesNav:'tipos_atendimentos'
 };
 function currentRole(){return currentCargoName==='Administrador'?'admin':(authSession?.user?.app_metadata?.role||'usuario')}
 let sectorCache=['Infraestrutura','Call Center','Operacional','Financeiro'];
@@ -1025,6 +1060,7 @@ function applyAccessControls(){
   Object.entries(NAV_PERMISSION).forEach(([id,perm])=>{
     const el=document.getElementById(id); if(el)el.style.display=(id==='errorsNav'?canAccessErrors():canAccess(perm))?'flex':'none';
   });
+  document.getElementById('guidesMenu').style.display=(canAccess('tipos_os')||canAccess('tipos_atendimentos'))?'block':'none';
   const usersNav=document.getElementById('usersNav');
   if(usersNav)usersNav.style.display=currentRole()==='admin'?'flex':'none';
 }
@@ -1039,6 +1075,7 @@ function showFirstAllowedView(){
   if(canAccess('manutencoes'))return showAir();
   if(canAccess('relatorios'))return showReports();
   if(canAccess('tipos_os'))return showOsTypes();
+  if(canAccess('tipos_atendimentos'))return showAttendanceTypes();
   hideViews();
 }
 async function showApp(){
@@ -1565,7 +1602,7 @@ function toggleAlertPanel(force){
 }
 
 function setActiveNav(id){document.querySelectorAll('.nav').forEach(n=>n.classList.remove('on'));const n=document.getElementById(id);if(n)n.classList.add('on')}
-function hideViews(){['dashboardView','agendaView','requestsView','historyView','teamView','plantaoView','errorsView','airView','usersView','reportsView','osTypesView'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='none'})}
+function hideViews(){['dashboardView','agendaView','requestsView','historyView','teamView','plantaoView','errorsView','airView','usersView','reportsView','osTypesView','attendanceTypesView'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='none'})}
 const OS_TYPES=[["Fibra VILAS", "Instalações fibras: Vila Serrana, Goiaminas, Cabeceira da Mata, Igrejinha, São Vicente e Passa Três.", "Conferir se o endereço está em uma das localidades atendidas por esse tipo de OS."], ["Instalação de câmera", "Quando for realizada a instalação de uma câmera.", ""], ["Instalação rede interna", "Quando for necessário realizar cabeamento ou instalar uma rede interna, seja por fibra ou rádio.", "Utilizar para serviços de instalação, não para reparos em cabeamento já existente."], ["Instalação Wi-Fi extra", "Quando for instalar um roteador adicional da empresa.", "Não utilizar quando o roteador for equipamento próprio do cliente."], ["Sem internet", "Quando o cliente estiver offline, sem consumo ou com unplugged na antena.", ""], ["Mudança de ponto", "Quando houver mudança dos equipamentos de local, dentro do mesmo endereço.", "Não confundir com mudança de endereço."], ["Mudança de endereço", "Quando houver mudança dos equipamentos para outro endereço.", ""], ["Reativação", "Quando é no mesmo endereço. O tipo de atendimento muda conforme o cliente: se for no mesmo endereço, o tipo e OS é Reativação. Reativação com endereço diferente, a OS será Instalação e o tipo de atendimento Reativação.", "Mesmo endereço: OS Reativação. Outro endereço: OS Instalação e tipo de atendimento Reativação."], ["Suporte câmera", "Quando for necessário realizar algum reparo ou suporte especificamente na câmera do cliente.", ""], ["Suporte rede interna", "Quando o cliente possuir equipamentos cabeados ou rede interna própria e precisar de suporte nessa estrutura.", "Utilizar para reparos ou problemas em uma estrutura já existente."], ["Upgrade", "O upgrade deve ser registrado somente como tipo de atendimento. A OS deve corresponder ao serviço realizado.", "Exemplo: Upgrade + câmera = atendimento Upgrade e OS Instalação de câmera."], ["Retirada", "Quando o cliente solicitar a retirada dos equipamentos.", "Não confundir com Retirada inadimplente."], ["Retirada inadimplente", "Quando o cliente possuir mais de uma mensalidade em aberto e não houver retorno para negociação da dívida.", "Utilizar para retirada por inadimplência, não por solicitação do cliente."], ["Orçamento", "Para quando uma equipe específica precisar ir até o local para realizar um orçamento, seja em escolas ou para instalação de rede interna por fibra ou rádio. Nas migrações e instalações no Crispim Santana, em Arinos, a equipe deverá ir até o local para verificar se é possível realizar o serviço.", ""], ["Instalação urbana", "Para instalações de fibra na área urbana.", "Em planos PRO, não esquecer de adicionar também a OS Instalação de câmera."]];
 function renderOsTypes(){
  const body=document.getElementById('osTypesBody'); if(!canAccess('tipos_os')){body.innerHTML='';return;}
@@ -1575,7 +1612,18 @@ function renderOsTypes(){
  body.innerHTML=matches.map(r=>'<tr><td><b>'+safe(r[0])+'</b></td><td>'+safe(r[1])+'</td><td>'+safe(r[2]||'—')+'</td></tr>').join('')||'<tr><td colspan="3">Nenhuma orientação encontrada.</td></tr>';
  document.getElementById('osTypesCount').textContent=matches.length+' de '+OS_TYPES.length+' orientações';
 }
-function showOsTypes(){if(!canAccess('tipos_os'))return;hideViews();document.getElementById('osTypesView').style.display='block';setActiveNav('osTypesNav');renderOsTypes();}
+function showOsTypes(){if(!canAccess('tipos_os'))return;toggleGuides(true);hideViews();document.getElementById('osTypesView').style.display='block';setActiveNav('osTypesNav');renderOsTypes();}
+const ATTENDANCE_TYPES=[["Acompanhamento de Suporte Recorrente", "Monitorar falhas recorrentes de conexão dos clientes."], ["Acompanhamento Pós-Reversão", "Verificar a normalização do serviço após reversão do cancelamento."], ["Aniversariantes", "Envio solicitando autorização"], ["Aplicativo", "Solicitação e envio do nosso aplicativo"], ["Automação- Desconectado", "Cliente OFF"], ["Bloqueio Temporario", "Bloqueio e Retorno do cliente"], ["Boleto invertido", "Pagamento invertido"], ["Boleto para pagamento", "Quando for solicitado boleto"], ["Cancelamento", "Clientes rurais"], ["Cobrança", "Envio de cobrança"], ["Comprovante", "Recebimentos de comprovante"], ["Contrato", "Assinaturas e contrato"], ["Desconto (Financeiro)", "Solicitar ao financeiro desconto no boleto"], ["Dowgrade", "Alteração de plano para um plano menor"], ["Eventos - Instalação Provisória", "Instalação de um ponto provisório"], ["Falta de interação", "Quando não há nenhuma interação no chamado"], ["Indique e ganhe", "Cliente na promoção"], ["Informação", "Somente informação tais como horarios de funcionamento e afins"], ["Instalação Internet", "Internet"], ["Instalação Rastreador", "Rastreador"], ["IP Fixo", "Contratação e retirada do mesmo"], ["Liberação em Confiança", "Realizada apos bloqueio"], ["Manutenção", "Troca de Postes, Problemas de energia na regiao, Queda de link"], ["Migração", "Troca de tecnologia / Radio, fibra"], ["Mudança de endereço", "Mudanças"], ["Mudança de ponto", "Dentro da residencia"], ["Nota Fiscal", "Setor fiscal e relacionados"], ["Oferta", "Ofertar planos ou serviços adicionais para incentivar o upgrade do cliente"], ["Orçamento/ Viabilidade", "Quando solicitado viabilidade ao local"], ["Pacotes", "Beneficios"], ["Pagamento Recorrente", "Cadastro de cartao"], ["Pesquisa de satisfação", "Envio e retorno do cliente"], ["Pós Vendas", "Pesquisa"], ["Previsao de agendamento", "Quando for solicitada previsao da visita"], ["Problema Geral", "Geral na nossa internet"], ["Reativação", "Quando ja foi cliente e esta reativando serviço"], ["Renegociação", "Quando negocia 2 ou mais mensalidades em aberto"], ["Retirada", "Equipamento retirado e cadastro cancelado"], ["Reversão de Cancelamento", "Cliente que desistem do cancelamento"], ["Suporte remoto Nivel I", "Suportes realizados pelo agente"], ["Suporte remoto Nivel II", "Realizados pelo nivell II"], ["Suporte Tecnico", "Abertura de O,S para suportes"], ["Telemedicina", "Vendas do Tele"], ["Teste de velocidade", "Testes"], ["Troca de senha", "Alteração de senha de forma remota"], ["Troca de titularidade", "Transferidos loguin ativo a novo morador"], ["Troca de vencimento", "Sempre que alterar no sistema"], ["Upgrade", "Alteração de plano - Up e insta de camera"]];
+function renderAttendanceTypes(){
+ const body=document.getElementById('attendanceTypesBody'); if(!canAccess('tipos_atendimentos')){body.innerHTML='';return;}
+ const norm=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ const q=norm(document.getElementById('attendanceTypesSearch').value.trim());
+ const matches=ATTENDANCE_TYPES.filter(r=>norm(r.join(' ')).includes(q)).sort((a,b)=>a[0].localeCompare(b[0],'pt-BR',{sensitivity:'base'}));
+ body.innerHTML=matches.map(r=>'<tr><td><b>'+safe(r[0])+'</b></td><td>'+safe(r[1])+'</td></tr>').join('')||'<tr><td colspan="2">Nenhuma orientação encontrada.</td></tr>';
+ document.getElementById('attendanceTypesCount').textContent=matches.length+' de '+ATTENDANCE_TYPES.length+' orientações';
+}
+function toggleGuides(force){const c=document.getElementById('guidesChildren');const open=force===undefined?c.hidden:force;c.hidden=!open;document.getElementById('guidesToggle').setAttribute('aria-expanded',String(open));document.getElementById('guidesArrow').textContent=open?'⌃':'⌄';}
+function showAttendanceTypes(){if(!canAccess('tipos_atendimentos'))return;toggleGuides(true);hideViews();document.getElementById('attendanceTypesView').style.display='block';setActiveNav('attendanceTypesNav');renderAttendanceTypes();}
 function showDashboard(){hideViews();document.getElementById('dashboardView').style.display='block';setActiveNav('dashboardNav');loadAirDashboardAlert();loadPendingByResponsible()}
 async function loadPendingByResponsible(){
   const box=document.getElementById('responsiblePendingBox');if(!box)return;
@@ -2812,7 +2860,7 @@ async function userAdminApi(payload){
 }
 function fmtLastAccess(v){return v?new Date(v).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'Nunca'}
 function permissionLabel(p){
-  return {dashboard:'Dashboard',dashboard_plantoes_todos:'Dashboard — visualizar plantões de todos os setores',agenda:'Agenda',nova_solicitacao:'Nova Solicitação',solicitacoes:'Solicitações',historico:'Histórico',equipe:'Equipe',plantoes:'Plantões',erros_equipe:'Erros da Equipe (visão do setor)',erros_lancar:'Lançar erros (somente próprios)',erros_editar:'Editar erros do setor',erros_historico:'Histórico de alterações dos erros',pendencias_responsavel:'Pendências por responsável no Dashboard',manutencoes:'Manutenções Preventivas',relatorios:'Relatórios',tipos_os:'Tipos de OS — visualizar',plantoes_excluir:'Excluir plantões',solicitacoes_excluir:'Excluir solicitações',erros_excluir:'Excluir erros',manutencoes_excluir:'Excluir manutenções',erros_corrigir:'Marcar erros como corrigidos'}[p]||p;
+  return {dashboard:'Dashboard',dashboard_plantoes_todos:'Dashboard — visualizar plantões de todos os setores',agenda:'Agenda',nova_solicitacao:'Nova Solicitação',solicitacoes:'Solicitações',historico:'Histórico',equipe:'Equipe',plantoes:'Plantões',erros_equipe:'Erros da Equipe (visão do setor)',erros_lancar:'Lançar erros (somente próprios)',erros_editar:'Editar erros do setor',erros_historico:'Histórico de alterações dos erros',pendencias_responsavel:'Pendências por responsável no Dashboard',manutencoes:'Manutenções Preventivas',relatorios:'Relatórios',tipos_os:'Tipos de OS — visualizar',tipos_atendimentos:'Tipos de Atendimentos HubSoft — visualizar',plantoes_excluir:'Excluir plantões',solicitacoes_excluir:'Excluir solicitações',erros_excluir:'Excluir erros',manutencoes_excluir:'Excluir manutenções',erros_corrigir:'Marcar erros como corrigidos'}[p]||p;
 }
 let userCargoCache=[];
 async function loadUserCargos(){
@@ -2855,7 +2903,7 @@ async function showUsers(){
 }
 let permissionCatalogCache=[];
 let cargoPermissionCache=[];
-const permissionNames={dashboard:'Dashboard',dashboard_plantoes_todos:'Visualizar plantões de todos os setores',agenda:'Agenda',nova_solicitacao:'Nova solicitação',solicitacoes:'Solicitações',historico:'Histórico',equipe:'Equipe',plantoes:'Plantões',erros_equipe:'Visualizar erros da equipe',erros_lancar:'Lançar erros',erros_editar:'Editar erros permitidos',erros_historico:'Consultar histórico de alterações',pendencias_responsavel:'Pendências por responsável',manutencoes:'Manutenções preventivas',relatorios:'Relatórios',tipos_os:'Tipos de OS — visualizar',plantoes_excluir:'Excluir plantões',solicitacoes_excluir:'Excluir solicitações',erros_excluir:'Excluir erros',manutencoes_excluir:'Excluir manutenções',erros_corrigir:'Marcar erros como corrigidos',erros_ver_atendimento:'Visualizar erros — Atendimento',erros_ver_comercial:'Visualizar erros — Comercial',erros_ver_os:'Visualizar erros — OS',erros_ver_agenda:'Visualizar erros — Agenda',erros_ver_proprios:'Visualizar somente os próprios lançamentos',erros_corrigir_atendimento:'Corrigir erros — Atendimento',erros_corrigir_comercial:'Corrigir erros — Comercial',erros_corrigir_os:'Corrigir erros — OS',erros_corrigir_agenda:'Corrigir erros — Agenda',cargos_gerenciar:'Gerenciar cargos e permissões'};
+const permissionNames={dashboard:'Dashboard',dashboard_plantoes_todos:'Visualizar plantões de todos os setores',agenda:'Agenda',nova_solicitacao:'Nova solicitação',solicitacoes:'Solicitações',historico:'Histórico',equipe:'Equipe',plantoes:'Plantões',erros_equipe:'Visualizar erros da equipe',erros_lancar:'Lançar erros',erros_editar:'Editar erros permitidos',erros_historico:'Consultar histórico de alterações',pendencias_responsavel:'Pendências por responsável',manutencoes:'Manutenções preventivas',relatorios:'Relatórios',tipos_os:'Tipos de OS — visualizar',tipos_atendimentos:'Tipos de Atendimentos HubSoft — visualizar',plantoes_excluir:'Excluir plantões',solicitacoes_excluir:'Excluir solicitações',erros_excluir:'Excluir erros',manutencoes_excluir:'Excluir manutenções',erros_corrigir:'Marcar erros como corrigidos',erros_ver_atendimento:'Visualizar erros — Atendimento',erros_ver_comercial:'Visualizar erros — Comercial',erros_ver_os:'Visualizar erros — OS',erros_ver_agenda:'Visualizar erros — Agenda',erros_ver_proprios:'Visualizar somente os próprios lançamentos',erros_corrigir_atendimento:'Corrigir erros — Atendimento',erros_corrigir_comercial:'Corrigir erros — Comercial',erros_corrigir_os:'Corrigir erros — OS',erros_corrigir_agenda:'Corrigir erros — Agenda',cargos_gerenciar:'Gerenciar cargos e permissões'};
 async function loadPermissionCatalog(){
   if(!permissionCatalogCache.length)permissionCatalogCache=await sb('permissoes_catalogo?select=codigo,modulo,descricao,ativo&ativo=eq.true&order=modulo.asc,codigo.asc');
   return permissionCatalogCache;
@@ -3336,6 +3384,10 @@ document.getElementById('historyNav').onclick=()=>{if(canAccess('historico'))sho
 document.getElementById('teamNav').onclick=()=>{if(canAccess('equipe'))showTeam()};
 document.getElementById('osTypesNav').onclick=showOsTypes;
 document.getElementById('osTypesSearch').oninput=renderOsTypes;
+document.getElementById('attendanceTypesSearch').oninput=renderAttendanceTypes;
+document.getElementById('attendanceTypesNav').onclick=showAttendanceTypes;
+document.getElementById('guidesToggle').onclick=()=>toggleGuides();
+document.getElementById('guidesToggle').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleGuides();}};
 document.getElementById('reportsNav').onclick=()=>{if(canAccess('relatorios'))showReports()};
 document.getElementById('refreshReports').onclick=loadReports;
 document.getElementById('exportReports').onclick=exportReportsCSV;
@@ -3405,7 +3457,7 @@ document.getElementById('userForm').onsubmit=async e=>{
     const role=document.getElementById('userRole').value;
     const cargo_id=Number(document.getElementById('userCargo').value);
     if(!cargo_id)throw new Error('Selecione o cargo do usuário.');
-    const permissions=role==='admin'?ALL_PERMISSIONS.concat(ACTION_PERMISSIONS):selectedUserPermissions().filter(p=>['dashboard','dashboard_plantoes_todos','agenda','nova_solicitacao','solicitacoes','historico','equipe','plantoes','erros_equipe','erros_lancar','erros_editar','erros_historico','pendencias_responsavel','manutencoes','relatorios','tipos_os','plantoes_excluir','solicitacoes_excluir','erros_excluir','manutencoes_excluir','erros_corrigir'].includes(p));
+    const permissions=role==='admin'?ALL_PERMISSIONS.concat(ACTION_PERMISSIONS):selectedUserPermissions().filter(p=>['dashboard','dashboard_plantoes_todos','agenda','nova_solicitacao','solicitacoes','historico','equipe','plantoes','erros_equipe','erros_lancar','erros_editar','erros_historico','pendencias_responsavel','manutencoes','relatorios','tipos_os','tipos_atendimentos','plantoes_excluir','solicitacoes_excluir','erros_excluir','manutencoes_excluir','erros_corrigir'].includes(p));
     const sectors=role==='admin'?[]:selectedUserSectors();
     if(role!=='admin'&&!selectedUserPermissions().length)throw new Error('Selecione pelo menos uma permissão para o cargo.');
     if(role!=='admin'&&!sectors.length)throw new Error('Selecione pelo menos um setor de acesso do usuário.');
