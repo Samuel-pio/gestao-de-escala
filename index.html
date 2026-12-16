@@ -321,7 +321,13 @@ body.sidebar-collapsed .brand .logo-mark{display:block}
 #workSchedulesTestView .ws-tabs button[aria-pressed=true]{color:#111;background:#ff9c00;border-color:#ff9c00}
 #workSchedulesTestView .ws-check{display:flex;align-items:center;gap:7px;font-size:14px;color:#55544c;margin-top:16px}
 #workSchedulesTestView .ws-check input{accent-color:#ff9c00}
-#workSchedulesTestView [hidden]{display:none!important}
+#workSchedulesTestView [hidden],#wsAccessModal [hidden]{display:none!important}
+#wsAccessModal .ws-access-teams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;background:#faf9f4;border:1px solid #e5e2d5;padding:12px;border-radius:10px}
+#wsAccessModal .ws-access-option{display:flex;align-items:center;gap:8px;font-size:16px;cursor:pointer}
+#wsAccessModal .ws-access-option input{width:auto;accent-color:#ff9c00}
+#wsAccessModal .ws-access-note{color:#6f6e63;font-size:15px;line-height:1.35;margin:12px 0 0}
+#wsAccessModal .modal-card{max-height:90vh;overflow:auto}
+@media(max-width:520px){#wsAccessModal .ws-access-teams{grid-template-columns:1fr}}
 #workSchedulesTestView .ws-link-toolbar{display:grid;grid-template-columns:minmax(160px,1fr) minmax(220px,1.5fr) auto;gap:12px;align-items:end}
 #workSchedulesTestView .ws-link-toolbar .btn{min-height:42px}
 #workSchedulesTestView #wsMessage{margin-top:20px;font-size:17px}
@@ -885,6 +891,31 @@ body.sidebar-collapsed .brand .logo-mark{display:block}
     </form>
   </div>
 </div>
+
+<div class="modal" id="wsAccessModal" role="dialog" aria-modal="true" aria-labelledby="wsAccessTitle" aria-hidden="true">
+  <div class="modal-card" style="max-width:640px">
+    <div class="modal-head"><div><h2 id="wsAccessTitle">Acesso às escalas</h2><p id="wsAccessUserName"></p></div><button type="button" class="close" id="wsAccessClose" aria-label="Fechar">×</button></div>
+    <form id="wsAccessForm">
+      <div id="wsAccessFields" hidden>
+        <label class="field" for="wsAccessLevel">Nível de consulta
+          <select id="wsAccessLevel">
+            <option value="propria">Minha Escala — somente a própria</option>
+            <option value="setores">Escalas por Setor — própria e setores autorizados</option>
+            <option value="todos">Todas as Escalas — todos os setores</option>
+          </select>
+        </label>
+        <div id="wsAccessTeamsWrap" style="margin-top:16px" hidden>
+          <div style="font-weight:700;margin-bottom:8px">Setores autorizados</div>
+          <div id="wsAccessTeams" class="ws-access-teams"></div>
+          <p class="ws-access-note">A seleção usa as equipes da escala, independentemente dos setores dos outros módulos.</p>
+        </div>
+        <p class="ws-access-note">A própria escala continua disponível. Esta autorização é somente para consulta e não altera o cargo ou outras permissões do usuário.</p>
+      </div>
+      <p id="wsAccessStatus" class="ws-access-note" aria-live="polite"></p>
+      <div class="form-actions"><button type="button" class="btn secondary" id="wsAccessCancel">Fechar</button><button class="btn primary" id="wsAccessSave" type="submit" disabled>Salvar permissão</button></div>
+    </form>
+  </div>
+</div>
 <div class="modal" id="sectorModal" aria-hidden="true">
   <div class="modal-card" style="max-width:620px">
     <div class="modal-head">
@@ -1102,6 +1133,7 @@ async function signOut(){
 }
 function showLogin(){
   workSchedulesTest.reset();
+  scheduleAccessSettings.close();
   document.getElementById('workSchedulesTestNav').style.display='none';
   document.getElementById('workSchedulesTestView').style.display='none';
   document.getElementById('appShell').style.display='none';
@@ -3045,6 +3077,7 @@ async function loadUsers(){
         <td>${fmtLastAccess(u.last_sign_in_at)}</td>
         <td>
           <button type="button" class="action-btn" data-user-edit="${u.id}">Editar</button>
+          <button type="button" class="action-btn" data-user-schedule="${safe(u.id)}">Acesso às escalas</button>
           <button type="button" class="action-btn ${u.active?'deny':'approve'}" data-user-toggle="${u.id}" data-active="${u.active}">${u.active?'Inativar':'Ativar'}</button>
         </td>
       </tr>`;
@@ -3546,7 +3579,12 @@ const el=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const months=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 let profiles=[], employees=[], rows=[], view=new Date(),selected=new Date(),individual=false,seq=0;
+let ownId=null,accessLevel='propria',allowedTeams=[],personalMode=false;
 const admin=()=>currentRole()==='admin';
+const groupAccess=()=>admin()||['setores','todos'].includes(accessLevel);
+const groupProfiles=()=>admin()||accessLevel==='todos'?profiles:accessLevel==='setores'?profiles.filter(p=>allowedTeams.includes(p.equipe)):[];
+const ownProfile=()=>profiles.find(p=>p.id===ownId);
+const isPersonal=()=>!admin()&&personalMode;
 const userId=()=>authSession?.user?.id||null;
 const same=(token,uid)=>token===seq&&uid&&uid===userId();
 const key=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
@@ -3556,7 +3594,7 @@ const isOff=r=>r?.situacao==='Folga';
 const isDuty=r=>String(r?.situacao||'').startsWith('Plantão');
 const isWork=r=>r&&!['Folga','Sem escala'].includes(r.situacao);
 function clearData(){
-  profiles=[];employees=[];rows=[];seq++;
+  profiles=[];employees=[];rows=[];ownId=null;accessLevel='propria';allowedTeams=[];personalMode=false;individual=false;seq++;
   ['wsTeam','wsPerson','wsLinkProfile','wsLinkEmployee','wsGrid','wsDetails','wsCounts','wsNotices'].forEach(id=>{const node=el(id);if(node)node.innerHTML='';});
   ['wsPeriod','wsCalendarTitle','wsDetailTitle','wsLinkMessage','wsLinkCount'].forEach(id=>{const node=el(id);if(node)node.textContent='';});
   el('wsContent').hidden=true;el('wsAdminPanel').hidden=true;el('wsMessage').hidden=true;
@@ -3565,37 +3603,45 @@ function reset(){clearData();}
 function message(text){el('wsMessage').hidden=!text;el('wsMessage').textContent=text||'';}
 function pickToday(){let d=new Date();d=new Date(d.getFullYear(),d.getMonth(),d.getDate());if(d<start)d=new Date(2026,11,13);selected=d;view=new Date(d.getFullYear(),d.getMonth(),1);}
 function visibleProfiles(){
- if(!admin())return profiles.slice(0,1);
- const team=el('wsTeam').value, person=el('wsPerson').value;
- return profiles.filter(p=>(!team||p.equipe===team)&&(!person||p.id===person));
+ if(isPersonal())return profiles.filter(p=>p.id===ownId);
+ if(!groupAccess())return [];
+ const team=el('wsTeam').value,person=el('wsPerson').value;
+ return groupProfiles().filter(p=>p.equipe===team&&(!person||p.id===person));
 }
 function refreshPeople(keep=''){
- const team=el('wsTeam').value,ps=profiles.filter(p=>p.equipe===team);
- el('wsPerson').innerHTML=(individual?'':option('','Todos os funcionários da equipe'))+ps.map(p=>option(p.id,p.nome)).join('');
+ const team=el('wsTeam').value,ps=groupProfiles().filter(p=>p.equipe===team);
+ el('wsPerson').innerHTML=(admin()&&individual?'':option('','Todos os funcionários da equipe'))+ps.map(p=>option(p.id,p.nome)).join('');
  if(ps.some(p=>p.id===keep))el('wsPerson').value=keep;
- else el('wsPerson').value=individual?(ps[0]?.id||''):'';
+ else el('wsPerson').value=admin()&&individual?(ps[0]?.id||''):'';
+}
+function applyModeUI(){
+ const group=groupAccess()&&!isPersonal();
+ el('wsTeam').parentElement.hidden=!group;el('wsPerson').parentElement.hidden=!group;
+ el('wsModeTabs').hidden=!groupAccess();el('wsShowOff').parentElement.hidden=!group||(admin()&&individual);
+ el('wsModeNote').hidden=!(admin()&&individual);
+ const personSelected=admin()?individual:personalMode;
+ el('wsTeamMode').setAttribute('aria-pressed',String(!personSelected));
+ el('wsPersonMode').setAttribute('aria-pressed',String(personSelected));
 }
 function fillFilters(){
- const teams=[...new Set(profiles.map(p=>p.equipe))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
- el('wsTeam').innerHTML=teams.map(t=>option(t,t)).join('');if(teams.length)el('wsTeam').value=teams[0];
+ const teams=[...new Set(groupProfiles().map(p=>p.equipe))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+ el('wsTeam').innerHTML=teams.map(t=>option(t,t)).join('');
+ if(teams.length)el('wsTeam').value=teams.includes(ownProfile()?.equipe)?ownProfile().equipe:teams[0];
  el('wsMonth').innerHTML=months.map((m,i)=>option(i,m)).join('');
- el('wsTeam').parentElement.hidden=!admin();
- el('wsPerson').parentElement.hidden=!admin();
- el('wsModeTabs').hidden=!admin();
- el('wsShowOff').parentElement.hidden=!admin();
- el('wsModeNote').hidden=true;
- el('wsTeamMode').setAttribute('aria-pressed','true');
- el('wsPersonMode').setAttribute('aria-pressed','false');
- individual=false;
- if(admin())refreshPeople();
+ el('wsTeamMode').textContent=admin()?'Consulta por equipe':'Escalas por Setor';
+ el('wsPersonMode').textContent=admin()?'Prévia Minha Escala':'Minha Escala';
+ individual=false;personalMode=!admin()&&(!groupAccess()||!!ownProfile());
+ if(groupAccess())refreshPeople();applyModeUI();
 }
 function setMode(value,person=''){
- if(!admin())return;
- const old=person||el('wsPerson').value;
- individual=value;
- el('wsTeamMode').setAttribute('aria-pressed',String(!value));el('wsPersonMode').setAttribute('aria-pressed',String(value));
- el('wsModeNote').hidden=!value;el('wsShowOff').parentElement.hidden=value;
- refreshPeople(value?old:'');loadMonth();
+ if(!groupAccess())return;
+ if(admin()){
+   const old=person||el('wsPerson').value;individual=value;refreshPeople(value?old:'');
+ }else{
+   personalMode=value;
+   if(!personalMode&&person)refreshPeople(person);
+ }
+ applyModeUI();return loadMonth();
 }
 function selectedProfile(){return profiles.find(p=>p.id===el('wsLinkProfile').value);}
 function refreshLinkEmployee(){
@@ -3652,14 +3698,18 @@ function updatePeriod(){
  el('wsMonth').value=String(m);el('wsYear').value=y;
  Array.from(el('wsMonth').options).forEach(o=>{o.disabled=y===2026&&Number(o.value)<11;});
  el('wsPrev').disabled=y===2026&&m===11;el('wsNext').disabled=y===9999&&m===11;
- el('wsCalendarTitle').textContent=ps.length===1?(admin()?'Calendário de '+ps[0].nome:'Minha escala · '+ps[0].nome):'Calendário · '+(el('wsTeam').value||'Equipe');
+ el('wsCalendarTitle').textContent=isPersonal()?(ps.length?'Minha escala · '+ps[0].nome:'Minha Escala'):ps.length===1?'Calendário de '+ps[0].nome:'Calendário · '+(el('wsTeam').value||'Equipe');
  el('wsPeriod').textContent=months[m]+' de '+y+(ps.length===1?' · '+ps[0].equipe:' · '+ps.length+' colaboradores');
 }
 async function loadMonth(){
  const uid=userId(),token=++seq,ps=visibleProfiles();if(!uid)return;
  updatePeriod();rows=[];el('wsGrid').innerHTML='<div class="ws-nd" style="grid-column:1/-1;padding:16px">Carregando escala…</div>';el('wsDetails').innerHTML='';el('wsCounts').innerHTML='';el('wsNotices').innerHTML='';
  const first=key(view),last=key(new Date(view.getFullYear(),view.getMonth()+1,0));
- if(!ps.length){render();return;}
+ if(!ps.length){
+   message(isPersonal()?'Sua escala ainda não está vinculada. Solicite ao administrador o vínculo com seu cadastro.':'Não há escalas disponíveis neste setor.');
+   render();return;
+ }
+ message('');
  try{
    const ids=ps.map(p=>p.id);
    // A RLS do Supabase é a autorização efetiva; os filtros apenas determinam o período e a seleção da tela.
@@ -3682,7 +3732,7 @@ function details(){
  el('wsNotices').innerHTML=h?'<div class="ws-notice">Feriado — '+esc(h)+'</div>':!dayRows.length?'<div class="ws-notice">Não há escala publicada para esta data.</div>':'';
  el('wsDetails').innerHTML=ps.map(p=>{
    const r=dayRows.find(x=>x.perfil_id===p.id);
-   const name=admin()?'<button type="button" class="ws-personlink" data-ws-person="'+esc(p.id)+'">'+esc(p.nome)+'</button>':'<b>'+esc(p.nome)+'</b>';
+   const name=groupAccess()&&!isPersonal()?'<button type="button" class="ws-personlink" data-ws-person="'+esc(p.id)+'">'+esc(p.nome)+'</button>':'<b>'+esc(p.nome)+'</b>';
    return '<tr><td>'+name+'<small>'+esc(p.cargo)+'</small></td><td>'+esc(r?.periodo1||'—')+'</td><td>'+esc(r?.periodo2||'—')+'</td><td><b>'+esc(r?.jornada||'—')+'</b></td><td><span class="'+(isWork(r)?'ws-statuswork':'ws-offtext')+'">'+esc(r?.situacao||'Sem escala')+'</span></td></tr>';
  }).join('');
 }
@@ -3719,7 +3769,7 @@ function bind(){
  el('wsToday').onclick=()=>{pickToday();loadMonth();};
  el('wsShowOff').onchange=render;
  el('wsGrid').onclick=e=>{const b=e.target.closest('[data-ws-day]');if(b){selected=new Date(view.getFullYear(),view.getMonth(),Number(b.dataset.wsDay));render();el('wsGrid').querySelector('[data-ws-day="'+b.dataset.wsDay+'"]')?.focus({preventScroll:true});}};
- el('wsDetails').onclick=e=>{const b=e.target.closest('[data-ws-person]');if(b&&admin())setMode(true,b.dataset.wsPerson);};
+ el('wsDetails').onclick=e=>{const b=e.target.closest('[data-ws-person]');if(!b||!groupAccess()||isPersonal())return;if(admin())setMode(true,b.dataset.wsPerson);else{refreshPeople(b.dataset.wsPerson);loadMonth();}};
  el('wsLinkProfile').onchange=refreshLinkEmployee;el('wsLinkSave').onclick=saveLink;el('wsRetry').onclick=open;
 }
 async function open(){
@@ -3734,11 +3784,27 @@ async function open(){
    const data=await sb('conex_escala_perfis?select=id,nome,equipe,cargo,funcionario_id&order=equipe.asc,nome.asc');
    if(!same(token,uid))return;
    if(!Array.isArray(data))throw Error('Dados inválidos');
-   // Não selecionar perfis de outros usuários no modo funcionário.
-   if(!isAdmin&&data.length>1){message('Seu cadastro está com mais de uma escala disponível. Solicite a revisão do vínculo ao administrador.');return;}
-   profiles=data;
-   if(!profiles.length){message(isAdmin?'Nenhuma escala foi importada. Execute o SQL de ativação no projeto Gestão Conex.':'Sua escala ainda não está vinculada. Solicite ao administrador o vínculo com seu cadastro.');return;}
-   el('wsContent').hidden=false;message('');pickToday();fillFilters();
+   // O servidor só retorna perfis permitidos pelas políticas RLS.
+   if(!isAdmin){
+      const [permissions,myId]=await Promise.all([
+        sb('conex_escala_acessos?select=nivel,setores&auth_user_id=eq.'+encodeURIComponent(uid)),
+        sb('rpc/conex_escala_meu_perfil',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})
+      ]);
+      if(!same(token,uid))return;
+      if(!Array.isArray(permissions))throw Error('Permissão inválida');
+      ownId=typeof myId==='string'?myId:null;
+      const grant=permissions[0]||{};
+      accessLevel=['setores','todos'].includes(grant.nivel)?grant.nivel:'propria';
+      allowedTeams=Array.isArray(grant.setores)?grant.setores:[];
+      profiles=data.filter(p=>p.id===ownId||accessLevel==='todos'||(accessLevel==='setores'&&allowedTeams.includes(p.equipe)));
+      const title=groupAccess()?'Escalas de Trabalho':'Minha Escala';
+      el('wsHeading').textContent=title;
+      el('wsSubtitle').textContent=groupAccess()?'Consulte sua escala e as escalas dos setores autorizados.':'Consulte seus horários, folgas e plantões.';
+      el('wsRole').textContent=accessLevel==='todos'?'Todas as escalas · Somente leitura':accessLevel==='setores'?'Setores autorizados · Somente leitura':'Somente leitura';
+      const nav=el('workSchedulesTestNav');nav.dataset.label=title;nav.querySelector('span').textContent=title;
+   }else profiles=data;
+   if(!profiles.length){message(isAdmin?'Nenhuma escala foi importada. Execute o SQL de ativação no projeto Gestão Conex.':groupAccess()?'Nenhuma escala disponível. Confira o vínculo e os setores autorizados com o administrador.':'Sua escala ainda não está vinculada. Solicite ao administrador o vínculo com seu cadastro.');return;}
+   message('');pickToday();fillFilters();
    if(isAdmin){
       el('wsAdminPanel').hidden=false;
       try{
@@ -3750,7 +3816,7 @@ async function open(){
         if(!same(token,uid))return;el('wsLinkMessage').textContent='Não foi possível consultar os cadastros.';el('wsLinkSave').disabled=true;
       }
    }
-   await loadMonth();
+   el('wsContent').hidden=false;await loadMonth();
  }catch(err){
    if(!same(token,uid))return;
    message(isAdmin?'A consulta de escalas não está disponível. Confirme se o SQL foi executado no Supabase do Gestão Conex e tente novamente.':'A consulta de escalas está indisponível. Fale com o administrador.');
@@ -3759,6 +3825,75 @@ async function open(){
 return {open,reset};
 
 })();
+const scheduleAccessSettings=(()=>{
+ const e=id=>document.getElementById(id);
+ const allowed=()=>currentRole()==='admin'&&!!authSession?.user?.id;
+ const uid=()=>authSession?.user?.id||null;
+ let target=null, serial=0, teams=[], saving=false;
+ const status=t=>e('wsAccessStatus').textContent=t;
+ const checkedTeams=()=>Array.from(e('wsAccessTeams').querySelectorAll('input:checked')).map(x=>x.value);
+ function update(){
+   const level=e('wsAccessLevel').value;
+   e('wsAccessTeamsWrap').hidden=level!=='setores';
+   e('wsAccessSave').disabled=!target||saving||(level==='setores'&&!checkedTeams().length);
+ }
+ function close(){
+   serial++;target=null;teams=[];saving=false;
+   e('wsAccessModal').classList.remove('open');e('wsAccessModal').setAttribute('aria-hidden','true');
+   e('wsAccessUserName').textContent='';e('wsAccessTeams').innerHTML='';status('');
+   e('wsAccessLevel').value='propria';e('wsAccessFields').hidden=true;update();
+ }
+ async function open(user){
+   if(!allowed()||!user?.id)return;
+   const id=String(user.id);
+   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))return;
+   close();const token=serial, session=uid();
+   e('wsAccessModal').classList.add('open');e('wsAccessModal').setAttribute('aria-hidden','false');
+   e('wsAccessUserName').textContent=user.name||user.email||'Usuário';
+   if(user.role==='admin'||user.cargo_nome==='Administrador'){status('Administradores já têm acesso a todas as escalas e podem gerenciar os vínculos.');return;}
+   status('Carregando permissões…');
+   try{
+     const [data,ps]=await Promise.all([
+       sb('conex_escala_acessos?select=nivel,setores&auth_user_id=eq.'+encodeURIComponent(id)),
+       sb('conex_escala_perfis?select=equipe&order=equipe.asc&limit=1000')
+     ]);
+     if(token!==serial||session!==uid()||!allowed())return;
+     if(!Array.isArray(data)||!Array.isArray(ps))throw Error('Resposta inválida');
+     teams=[...new Set(ps.map(p=>p.equipe).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+     const existing=data[0]||{nivel:'propria',setores:[]};
+     const selected=Array.isArray(existing.setores)?existing.setores:[];
+     // Preserva seleções antigas até que o administrador decida removê-las.
+     const all=[...new Set([...teams,...selected])];
+     e('wsAccessTeams').innerHTML=all.map(t=>'<label class="ws-access-option"><input type="checkbox" value="'+safe(t)+'"'+(selected.includes(t)?' checked':'')+'> <span>'+safe(t)+(teams.includes(t)?'':' (sem escala cadastrada)')+'</span></label>').join('');
+     e('wsAccessLevel').value=['propria','setores','todos'].includes(existing.nivel)?existing.nivel:'propria';
+     target=id;status('');e('wsAccessFields').hidden=false;update();
+   }catch(err){
+     if(token!==serial||session!==uid())return;
+     status('Não foi possível carregar as permissões. Execute o SQL de atualização no Supabase do Gestão Conex e tente novamente.');
+   }
+ }
+ async function save(event){
+   event.preventDefault();
+   if(!allowed()||!target||saving)return;
+   const level=e('wsAccessLevel').value;
+   if(!['propria','setores','todos'].includes(level))return;
+   const setores=level==='setores'?checkedTeams():[];
+   if(level==='setores'&&!setores.length){status('Selecione pelo menos um setor.');return;}
+   if(level==='todos'&&!confirm('Liberar a consulta de todas as escalas para este usuário?'))return;
+   const token=serial, session=uid(), id=target;saving=true;update();status('Salvando…');
+   try{
+     const data=await sb('conex_escala_acessos?on_conflict=auth_user_id',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify({auth_user_id:id,nivel:level,setores})});
+     if(token!==serial||session!==uid())return;
+     const r=data?.[0];if(!Array.isArray(data)||data.length!==1||String(r.auth_user_id)!==id||r.nivel!==level||JSON.stringify([...(r.setores||[])].sort())!==JSON.stringify([...setores].sort()))throw Error('Permissão não confirmada');
+     status('Permissão salva. O usuário pode reabrir a aba de escalas para atualizar o acesso.');showToast('Permissão de escala salva!');
+   }catch(err){if(token===serial&&session===uid())status('Não foi possível salvar. Confira se o SQL de atualização foi executado e se você tem acesso de administrador.');}
+   finally{if(token===serial&&session===uid()){saving=false;update();}}
+ }
+ e('wsAccessClose').onclick=close;e('wsAccessCancel').onclick=close;
+ e('wsAccessLevel').onchange=update;e('wsAccessTeams').onchange=update;e('wsAccessForm').onsubmit=save;
+ return {open,close};
+})();
+
 document.getElementById('workSchedulesTestNav').onclick=()=>workSchedulesTest.open();
 document.getElementById('workSchedulesTestNav').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();workSchedulesTest.open();}};
 document.getElementById('guidesToggle').onclick=()=>toggleGuides();
@@ -3858,6 +3993,12 @@ document.getElementById('userForm').onsubmit=async e=>{
   finally{btn.disabled=false}
 };
 document.getElementById('usersTableBody').addEventListener('click',async e=>{
+  const access=e.target.closest('[data-user-schedule]');
+  if(access){
+    const user=(window.userRows||[]).find(u=>String(u.id)===access.dataset.userSchedule);
+    if(user)scheduleAccessSettings.open(user);
+    return;
+  }
   const edit=e.target.closest('[data-user-edit]');
   if(edit){
     const user=(window.userRows||[]).find(u=>u.id===edit.dataset.userEdit);
