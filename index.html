@@ -309,6 +309,64 @@ body.sidebar-collapsed .brand .logo-mark{display:block}
 #attendanceTypesView tbody tr:hover td {background:#ffe3b3;}
 #attendanceTypesView tbody tr:hover td:first-child {border-left-color:#ad6500;}
 #attendanceTypesView th:nth-child(1){width:35%;text-align:left} #attendanceTypesView th:nth-child(2){width:65%;text-align:left} #guidesChildren .nav{padding-left:24px} #guidesChildren[hidden]{display:none!important} #guidesToggle{cursor:pointer}
+
+#workSchedulesTestNav{cursor:pointer}
+#workSchedulesTestView .ws-test{background:#fff0d4;color:#805000;border:1px solid #ffcf73;padding:6px 12px;border-radius:9px;font-weight:700;white-space:nowrap}
+#workSchedulesTestView .ws-panel{padding:20px;margin-top:20px}
+#workSchedulesTestView .ws-toolbar{display:grid;grid-template-columns:minmax(160px,1fr) minmax(160px,1fr) minmax(130px,.65fr) 100px auto;gap:12px;align-items:end}
+#workSchedulesTestView .ws-field{display:flex;flex-direction:column;gap:6px;font-weight:700;color:#4c4a40;font-size:15px;min-width:0}
+#workSchedulesTestView .ws-field select,#workSchedulesTestView .ws-field input{min-width:0;width:100%;height:42px;background:#fff;border:1px solid #dcdacb;border-radius:9px;color:#111;padding:8px 12px;font:inherit;font-weight:500}
+#workSchedulesTestView .ws-tabs{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px;border-bottom:1px solid #e6e4d6;padding-bottom:14px}
+#workSchedulesTestView .ws-tabs button{font:inherit;font-weight:700;background:#fff;color:#55544c;border:1px solid #dcdacb;border-radius:9px;padding:9px 16px;cursor:pointer}
+#workSchedulesTestView .ws-tabs button[aria-pressed=true]{color:#111;background:#ff9c00;border-color:#ff9c00}
+#workSchedulesTestView .ws-check{display:flex;align-items:center;gap:7px;font-size:14px;color:#55544c;margin-top:16px}
+#workSchedulesTestView .ws-check input{accent-color:#ff9c00}
+#workSchedulesTestView [hidden]{display:none!important}
+#workSchedulesTestView .ws-calhead{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:15px}
+#workSchedulesTestView h2{margin:0;font-size:23px}
+#workSchedulesTestView .ws-sub{margin:5px 0 0;color:#77766b;font-size:15px}
+#workSchedulesTestView .ws-legend{display:flex;gap:14px;flex-wrap:wrap;margin:12px 0 17px;color:#55544c;font-size:14px;font-weight:600}
+#workSchedulesTestView .ws-legend span{display:flex;align-items:center;gap:5px}
+#workSchedulesTestView .ws-legend i{width:12px;height:12px;border-radius:4px;display:inline-block}
+#workSchedulesTestView .ws-scroll{overflow-x:auto}
+#workSchedulesTestView .ws-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));min-width:790px;border:1px solid #e6e4d6;border-radius:11px;overflow:hidden}
+#workSchedulesTestView .ws-weekday{padding:10px 5px;text-align:center;background:#f3f2ea;border-bottom:1px solid #e6e4d6;font-size:15px;font-weight:800;color:#55544c}
+#workSchedulesTestView .ws-day{display:block;text-align:left;min-height:112px;min-width:0;align-self:stretch;background:white;border:0;border-bottom:1px solid #e6e4d6;border-right:1px solid #e6e4d6;padding:8px 7px;font:inherit;color:#111;cursor:pointer;border-radius:0}
+#workSchedulesTestView .ws-day:nth-child(7n){border-right:0}
+#workSchedulesTestView .ws-day.ws-empty{background:#f8f7f1;cursor:default}
+#workSchedulesTestView .ws-day.ws-weekend{background:#faf9f4}
+#workSchedulesTestView .ws-day.ws-holiday{background:#fff7e8}
+#workSchedulesTestView .ws-day.ws-selected{box-shadow:inset 0 0 0 2px #ff9c00;background:#fffbf4;position:relative;z-index:1}
+#workSchedulesTestView .ws-day:focus-visible,#workSchedulesTestView button:focus-visible{outline:2px solid #b36b00;outline-offset:-2px}
+#workSchedulesTestView .ws-num{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:18px;font-weight:800}
+#workSchedulesTestView .ws-current .ws-num b{background:#ff9c00;color:#111;border-radius:7px;padding:0 6px}
+#workSchedulesTestView .ws-day small.ws-count{font-size:12px;font-weight:600;color:#77766b}
+#workSchedulesTestView .ws-tag{display:block;padding:5px 6px;margin:4px 0 0;border-radius:6px;border-left:3px solid #ff9c00;background:#fff0d4;font-size:13px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+#workSchedulesTestView .ws-tag strong{display:block;font-size:14px}
+#workSchedulesTestView .ws-tag.ws-off,#workSchedulesTestView .ws-legend .ws-off{background:#edece6;border-color:#b9b7aa;color:#68665c}
+#workSchedulesTestView .ws-tag.ws-duty,#workSchedulesTestView .ws-legend .ws-duty{background:#ffe0aa;border-color:#b76b00;color:#713f00}
+#workSchedulesTestView .ws-legend .ws-work{background:#ff9c00}
+#workSchedulesTestView .ws-legend .ws-holiday{background:#fff0d4;border:1px solid #ff9c00}
+#workSchedulesTestView .ws-holidayname{font-size:13px;color:#875000;font-weight:700;margin:3px 0}
+#workSchedulesTestView .ws-nd{font-size:13px;color:#77766b}
+#workSchedulesTestView .ws-detail{margin-top:20px;overflow:hidden}
+#workSchedulesTestView .ws-detailhead{display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap;padding:20px}
+#workSchedulesTestView .ws-counts{display:flex;gap:8px;flex-wrap:wrap}
+#workSchedulesTestView .ws-counts span{padding:7px 12px;border:1px solid #e6e4d6;background:#f8f7f1;border-radius:8px;font-size:15px;font-weight:600}
+#workSchedulesTestView .ws-counts b{color:#111}
+#workSchedulesTestView .ws-notices{padding:0 20px}
+#workSchedulesTestView .ws-notice{border:1px solid #ffcf73;border-left:4px solid #ff9c00;background:#fff7e8;border-radius:7px;margin:0 0 12px;padding:10px 13px;color:#644100;font-size:15px}
+#workSchedulesTestView .ws-table{min-width:650px;width:100%;border-collapse:collapse}
+#workSchedulesTestView .ws-table th,#workSchedulesTestView .ws-table td{padding:13px 16px;text-align:left;border-bottom:1px solid #eceadf;font-size:15px}
+#workSchedulesTestView .ws-table th{background:#f3f2ea;color:#55544c;font-weight:800}
+#workSchedulesTestView .ws-table tbody tr:last-child td{border-bottom:none}
+#workSchedulesTestView .ws-table td small{display:block;color:#77766b;font-size:13px;margin-top:3px}
+#workSchedulesTestView .ws-personlink{background:none;border:0;padding:0;color:#111;font:inherit;font-weight:800;text-decoration:underline;text-decoration-color:#ff9c00;text-underline-offset:3px;cursor:pointer;text-align:left}
+#workSchedulesTestView .ws-offtext{color:#77766b;font-weight:600}
+#workSchedulesTestView .ws-statuswork{background:#fff0d4;color:#754700;font-weight:700;padding:4px 8px;border-radius:6px;white-space:nowrap}
+@media(max-width:1150px){#workSchedulesTestView .ws-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}#workSchedulesTestView .ws-toolbar .ws-today{justify-self:start}}
+@media(max-width:540px){#workSchedulesTestView .ws-panel{padding:13px}#workSchedulesTestView .ws-toolbar{gap:9px}#workSchedulesTestView header{align-items:flex-start;flex-wrap:wrap}#workSchedulesTestView .ws-grid{min-width:700px}#workSchedulesTestView .ws-day{padding:5px}#workSchedulesTestView .ws-tag{font-size:12px}#workSchedulesTestView .ws-tag strong{font-size:13px}}
+
 </style></head><body>
 <div class="login-screen" id="loginScreen">
   <div class="login-card">
@@ -325,12 +383,12 @@ body.sidebar-collapsed .brand .logo-mark{display:block}
         <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Digite sua senha" required>
       </div>
       <button class="login-btn" id="loginBtn" type="submit">Entrar</button>
-      <div class="login-error" id="loginError"></div>
+      <div class="login-error" id="loginError" role="alert" aria-live="polite"></div>
     </form>
   </div>
 </div>
 <div class="app" id="appShell" style="display:none"><aside><button class="sidebar-toggle" id="sidebarToggle" title="Recolher menu" aria-label="Recolher menu">‹</button><div class="brand"><svg class="logo-full" role="img" aria-label="Conex Internet" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 281.53 100.84"><path fill="#FF9C00" d="M85.68 55.24C73.69 55.24 63.98 45.52 63.98 33.53C63.98 21.54 73.69 11.82 85.68 11.82C97.67 11.82 107.39 21.54 107.39 33.53C107.39 45.52 97.67 55.24 85.68 55.24M85.68 2.00C68.27 2.00 54.16 16.12 54.16 33.53C54.16 50.94 68.27 65.05 85.68 65.05C103.10 65.05 117.21 50.94 117.21 33.53C117.21 16.12 103.10 2.00 85.68 2.00"/><path fill="#FF9C00" d="M99.89 33.53C99.89 41.37 93.53 47.73 85.68 47.73C77.84 47.73 71.48 41.37 71.48 33.53C71.48 25.68 77.84 19.33 85.68 19.33C93.53 19.33 99.89 25.68 99.89 33.53"/><path fill="#FFFFFF" d="M44.14 24.49C42.02 22.42 38.37 19.77 31.76 19.77C25.23 19.77 17.26 23.20 17.26 34.13C17.26 45.06 24.89 48.91 32.69 48.91C37.95 48.91 42.69 47.27 45.07 44.70L53.29 52.13C48.63 57.27 41.17 60.20 31.00 60.20C14.29 60.20 2.00 49.84 2.00 34.34C2.00 18.99 14.89 8.56 31.33 8.56C41.51 8.56 48.04 11.13 54.05 18.27L44.14 24.49"/><path fill="#FFFFFF" d="M122.22 59.20L122.22 9.56L135.45 9.56L160.37 41.13L160.37 9.56L173.69 9.56L173.69 59.20L158.26 59.20L135.54 30.84L135.54 59.20L122.22 59.20"/><path fill="#FFFFFF" d="M195.02 20.77L195.02 28.27L211.98 28.27L211.98 38.77L195.02 38.77L195.02 47.92L220.37 47.92L220.37 59.20L181.12 59.20L181.12 9.56L219.61 9.56L219.61 20.77L195.02 20.77"/><path fill="#FFFFFF" d="M239.01 59.20L223.06 59.20L242.06 32.84L223.83 9.56L239.68 9.56L251.64 24.70L263.59 9.56L279.36 9.56L259.44 34.56L279.53 59.20L263.17 59.20L250.53 43.34L239.01 59.20"/><path fill="#FF9C00" fill-rule="evenodd" d="M53.58 82.21L57.19 82.21L57.19 98.84L53.58 98.84Z"/><path fill="#FF9C00" d="M69.37 82.21L72.89 82.21L79.83 92.96L79.83 82.21L83.45 82.21L83.45 98.84L79.95 98.84L72.99 88.09L72.99 98.84L69.37 98.84L69.37 82.21"/><path fill="#FF9C00" d="M99.58 85.23L94.72 85.23L94.72 82.21L108.04 82.21L108.04 85.23L103.19 85.23L103.19 98.84L99.58 98.84L99.58 85.23"/><path fill="#FF9C00" d="M119.31 82.21L130.85 82.21L130.85 85.23L122.93 85.23L122.93 89.09L128.76 89.09L128.76 91.99L122.93 91.99L122.93 95.82L130.85 95.82L130.85 98.84L119.31 98.84L119.31 82.21"/><path fill="#FF9C00" d="M148.85 90.18C149.77 90.18 150.49 89.98 151.03 89.59C151.56 89.19 151.82 88.56 151.82 87.71C151.82 86.80 151.56 86.17 151.04 85.79C150.52 85.42 149.79 85.23 148.85 85.23L145.90 85.23L145.90 90.18L148.85 90.18M142.29 82.21L149.49 82.21C151.38 82.21 152.85 82.69 153.90 83.63C154.96 84.57 155.49 85.93 155.49 87.71C155.49 88.94 155.20 90.00 154.63 90.86C154.06 91.72 153.25 92.35 152.20 92.75L155.37 98.84L151.66 98.84L148.73 93.20L145.90 93.20L145.90 98.84L142.29 98.84L142.29 82.21"/><path fill="#FF9C00" d="M167.19 82.21L170.71 82.21L177.65 92.96L177.65 82.21L181.27 82.21L181.27 98.84L177.77 98.84L170.80 88.09L170.80 98.84L167.19 98.84L167.19 82.21"/><path fill="#FF9C00" d="M193.42 82.21L204.95 82.21L204.95 85.23L197.03 85.23L197.03 89.09L202.86 89.09L202.86 91.99L197.03 91.99L197.03 95.82L204.95 95.82L204.95 98.84L193.42 98.84L193.42 82.21"/><path fill="#FF9C00" d="M220.36 85.23L215.51 85.23L215.51 82.21L228.83 82.21L228.83 85.23L223.98 85.23L223.98 98.84L220.36 98.84L220.36 85.23"/></svg><svg class="logo-mark" role="img" aria-label="Conex" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 63.05 63.05"><path fill="#FF9C00" d="M31.53 53.24C19.54 53.24 9.82 43.52 9.82 31.53C9.82 19.54 19.54 9.82 31.53 9.82C43.52 9.82 53.23 19.54 53.23 31.53C53.23 43.52 43.52 53.24 31.53 53.24M31.53 0.00C14.11 0.00 0.00 14.12 0.00 31.53C0.00 48.94 14.11 63.05 31.53 63.05C48.94 63.05 63.05 48.94 63.05 31.53C63.05 14.12 48.94 0.00 31.53 0.00"/><path fill="#FF9C00" d="M45.73 31.53C45.73 39.37 39.37 45.73 31.53 45.73C23.68 45.73 17.32 39.37 17.32 31.53C17.32 23.68 23.68 17.33 31.53 17.33C39.37 17.33 45.73 23.68 45.73 31.53"/></svg></div><nav>
-<div class="nav on" id="dashboardNav" data-label="Dashboard">▦ <span>Dashboard</span></div><div class="nav" id="agendaNav" data-label="Agenda">▣ <span>Agenda</span></div><div class="nav" id="openRequestNav" data-label="Nova Solicitação">＋ <span>Nova Solicitação</span></div><div class="nav" id="requestsNav" data-label="Solicitações">☷ <span>Solicitações</span></div><div class="nav" id="historyNav" data-label="Histórico">↺ <span>Histórico</span></div><div class="nav" id="teamNav" data-label="Funcionários">👥 <span>Funcionários</span></div><div class="nav" id="plantaoNav" data-label="Plantões">🟠 <span>Plantões</span></div><div class="nav" id="errorsNav" data-label="Erros da Equipe">⚠️ <span>Erros da Equipe</span></div><div class="nav" id="airNav" data-label="Manutenções Preventivas">🛠️ <span>Manutenções Preventivas</span></div><div class="nav" id="usersNav" data-label="Usuários">👤 <span>Usuários</span></div><div id="guidesMenu" style="display:none"><div class="nav" id="guidesToggle" role="button" tabindex="0" aria-expanded="false" data-label="Central de Orientações">▤ <span>Central de Orientações</span><span id="guidesArrow" style="margin-left:auto">⌄</span></div><div id="guidesChildren" hidden><div class="nav" id="osTypesNav" data-label="Tipos de OS" style="display:none">☷ <span>Tipos de OS</span></div><div class="nav" id="attendanceTypesNav" data-label="Tipos de Atendimentos HubSoft" style="display:none">☷ <span>Tipos de Atendimentos HubSoft</span></div></div></div><div class="nav" id="reportsNav" data-label="Relatórios">▤ <span>Relatórios</span></div>
+<div class="nav on" id="dashboardNav" data-label="Dashboard">▦ <span>Dashboard</span></div><div class="nav" id="agendaNav" data-label="Agenda">▣ <span>Agenda</span></div><div class="nav" id="openRequestNav" data-label="Nova Solicitação">＋ <span>Nova Solicitação</span></div><div class="nav" id="requestsNav" data-label="Solicitações">☷ <span>Solicitações</span></div><div class="nav" id="historyNav" data-label="Histórico">↺ <span>Histórico</span></div><div class="nav" id="teamNav" data-label="Funcionários">👥 <span>Funcionários</span></div><div class="nav" id="plantaoNav" data-label="Plantões">🟠 <span>Plantões</span></div><div class="nav" id="workSchedulesTestNav" data-label="Escalas de Trabalho" style="display:none" role="button" tabindex="0">▦ <span>Escalas de Trabalho</span></div><div class="nav" id="errorsNav" data-label="Erros da Equipe">⚠️ <span>Erros da Equipe</span></div><div class="nav" id="airNav" data-label="Manutenções Preventivas">🛠️ <span>Manutenções Preventivas</span></div><div class="nav" id="usersNav" data-label="Usuários">👤 <span>Usuários</span></div><div id="guidesMenu" style="display:none"><div class="nav" id="guidesToggle" role="button" tabindex="0" aria-expanded="false" data-label="Central de Orientações">▤ <span>Central de Orientações</span><span id="guidesArrow" style="margin-left:auto">⌄</span></div><div id="guidesChildren" hidden><div class="nav" id="osTypesNav" data-label="Tipos de OS" style="display:none">☷ <span>Tipos de OS</span></div><div class="nav" id="attendanceTypesNav" data-label="Tipos de Atendimentos HubSoft" style="display:none">☷ <span>Tipos de Atendimentos HubSoft</span></div></div></div><div class="nav" id="reportsNav" data-label="Relatórios">▤ <span>Relatórios</span></div>
 </nav><div class="profile"><div class="avatar">SP</div><div><b id="profileName">Administrador</b><small id="profileEmail">Conectado</small></div><button class="logout-btn" id="logoutBtn">Sair</button></div></aside>
 <main><div id="dashboardView"><header><div><h1 id="dashboardGreeting">Olá 👋</h1><p>Acompanhe a escala e as solicitações da equipe.</p></div><div class="alert-wrap">
 <button class="bell" id="alertBell" type="button" title="Alertas">🔔<span class="alert-badge" id="alertBellBadge">0</span></button>
@@ -522,6 +580,38 @@ body.sidebar-collapsed .brand .logo-mark{display:block}
 </section>
 <section id="osTypesView" style="display:none"><header><div><h1>Tipos de OS</h1><p>Guia de consulta para classificação das ordens de serviço.</p></div></header><div class="box"><div class="requests-toolbar"><label for="osTypesSearch">Pesquisar orientação</label><input id="osTypesSearch" type="search" placeholder="Pesquisar tipo de OS..." autocomplete="off"><span id="osTypesCount" aria-live="polite"></span></div><div style="overflow-x:auto"><table style="min-width:680px;white-space:normal"><thead><tr><th>Tipo de OS</th><th>Quando utilizar</th><th>Atenção / Exemplo</th></tr></thead><tbody id="osTypesBody"></tbody></table></div></div></section>
 <section id="attendanceTypesView" style="display:none"><header><div><h1>Tipos de Atendimentos HubSoft</h1><p>Guia de consulta para classificação dos atendimentos HubSoft.</p></div></header><div class="box"><div class="requests-toolbar"><label for="attendanceTypesSearch">Pesquisar orientação</label><input id="attendanceTypesSearch" type="search" placeholder="Pesquisar atendimento..." autocomplete="off"><span id="attendanceTypesCount" aria-live="polite"></span></div><div style="overflow-x:auto"><table style="min-width:680px;white-space:normal"><thead><tr><th>Abertura</th><th>A que se refere o atendimento</th></tr></thead><tbody id="attendanceTypesBody"></tbody></table></div></div></section>
+
+<section id="workSchedulesTestView" style="display:none">
+  <header><div><h1>Escalas de Trabalho</h1><p>Consulta das jornadas e folgas por equipe e funcionário.</p></div><span class="ws-test">Versão de teste · Administrador</span></header>
+  <div class="box ws-panel">
+    <div class="ws-tabs" role="group" aria-label="Modo de consulta">
+      <button type="button" id="wsTeamMode" aria-pressed="true">Consulta por equipe</button>
+      <button type="button" id="wsPersonMode" aria-pressed="false">Prévia Minha Escala</button>
+    </div>
+    <div class="ws-toolbar">
+      <label class="ws-field" for="wsTeam">Equipe / setor<select id="wsTeam"></select></label>
+      <label class="ws-field" for="wsPerson">Funcionário<select id="wsPerson"></select></label>
+      <label class="ws-field" for="wsMonth">Mês<select id="wsMonth"></select></label>
+      <label class="ws-field" for="wsYear">Ano<input id="wsYear" type="number" min="2026" max="9999" step="1" inputmode="numeric"></label>
+      <button type="button" class="btn secondary ws-today" id="wsToday">Hoje</button>
+    </div>
+    <label class="ws-check"><input id="wsShowOff" type="checkbox" checked> Exibir colaboradores de folga</label>
+    <p class="ws-sub" id="wsModeNote" hidden>Simulação da visão individual. Nesta versão, escolha o funcionário para visualizar a escala dele.</p>
+  </div>
+  <div class="box ws-panel">
+    <div class="ws-calhead"><div><h2 id="wsCalendarTitle">Calendário mensal</h2><p id="wsPeriod" class="ws-sub" aria-live="polite"></p></div>
+      <div class="arrows"><button class="btn secondary" type="button" id="wsPrev" aria-label="Mês anterior">‹ Anterior</button><button class="btn secondary" type="button" id="wsNext" aria-label="Próximo mês">Próximo ›</button></div>
+    </div>
+    <div class="ws-legend"><span><i class="ws-work"></i> Expediente</span><span><i class="ws-duty"></i> Plantão</span><span><i class="ws-off"></i> Folga</span><span><i class="ws-holiday"></i> Feriado</span></div>
+    <div class="ws-scroll"><div class="ws-grid" id="wsGrid" aria-label="Calendário de trabalho"></div></div>
+  </div>
+  <div class="box ws-detail">
+    <div class="ws-detailhead"><div><h2 id="wsDetailTitle">Horários do dia</h2><p class="ws-sub">Selecione um dia no calendário para conferir os períodos de trabalho.</p></div><div class="ws-counts" id="wsCounts"></div></div>
+    <div id="wsNotices" class="ws-notices"></div>
+    <div class="ws-scroll"><table class="ws-table"><thead><tr><th>Funcionário</th><th>1º período</th><th>2º período</th><th>Jornada diária</th><th>Situação</th></tr></thead><tbody id="wsDetails"></tbody></table></div>
+  </div>
+</section>
+
 <section id="reportsView" style="display:none">
   <header>
     <div>
@@ -915,21 +1005,61 @@ function getHeaders(){
 }
 function saveSession(session){
   authSession=session||null;
-  if(session)localStorage.setItem('escala_auth_session',JSON.stringify(session));
-  else localStorage.removeItem('escala_auth_session');
+  // Se o navegador limitar o armazenamento local, mantenha a sessão autenticada
+  // apenas na memória desta página; isso não elimina a exigência de autenticação.
+  try{
+    if(session)localStorage.setItem('escala_auth_session',JSON.stringify(session));
+    else localStorage.removeItem('escala_auth_session');
+  }catch(e){
+    console.warn('Armazenamento local indisponível. A sessão ficará apenas nesta página.');
+  }
 }
 function loadSavedSession(){
   try{return JSON.parse(localStorage.getItem('escala_auth_session')||'null')}catch{return null}
 }
 async function authRequest(path,body){
-  const r=await fetch(`${SUPABASE_URL}/auth/v1/${path}`,{
-    method:'POST',
-    headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},
-    body:JSON.stringify(body)
-  });
-  const data=await r.json().catch(()=>({}));
-  if(!r.ok)throw new Error(data?.msg||data?.error_description||data?.message||'Falha na autenticação');
-  return data;
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),20000);
+  try{
+    const r=await fetch(`${SUPABASE_URL}/auth/v1/${path}`,{
+      method:'POST',
+      headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},
+      body:JSON.stringify(body),
+      signal:controller.signal
+    });
+    const data=await r.json().catch(()=>({}));
+    if(!r.ok){
+      const err=new Error('Falha na autenticação');
+      err.authCode=String(data?.error_code||data?.code||'');
+      err.authStatus=r.status;
+      err.authMessage=String(data?.msg||data?.error_description||data?.message||'');
+      throw err;
+    }
+    if(!data?.access_token||!data?.user?.id){
+      const err=new Error('Resposta de autenticação incompleta');
+      err.authCode='invalid_response';throw err;
+    }
+    return data;
+  }finally{
+    clearTimeout(timer);
+  }
+}
+function loginErrorMessage(err,authenticated=false){
+  const code=err?.authCode||'';
+  const status=err?.authStatus;
+  const reason=err?.authMessage||'';
+  if(authenticated)return 'Login aceito, mas não foi possível carregar o sistema. Atualize a página e tente novamente.';
+  if(err?.name==='AbortError')return 'O servidor demorou para responder. Verifique a conexão e tente novamente.';
+  if(err?.name==='TypeError')return 'Não foi possível conectar ao servidor. Baixe o HTML e abra no navegador ou acesse o endereço publicado do Gestão Conex.';
+  if(code==='invalid_credentials'||(status===400&&/invalid login credentials|invalid credentials/i.test(reason)))return 'E-mail ou senha inválidos.';
+  if(code==='email_not_confirmed')return 'O e-mail ainda não foi confirmado. Procure o administrador.';
+  if(code==='user_banned'||code==='user_not_found')return 'Não foi possível acessar esta conta. Procure o administrador.';
+  if(status===429||/rate_limit|over_request_rate_limit/.test(code))return 'Muitas tentativas. Aguarde alguns minutos e tente novamente.';
+  if(status===401||status===403)return 'O servidor recusou a conexão (HTTP '+status+'). Verifique a configuração do projeto ou procure o administrador.';
+  if(status>=500)return 'O servidor está indisponível (HTTP '+status+'). Tente novamente mais tarde.';
+  if(code==='invalid_response')return 'O servidor retornou uma resposta de autenticação incompleta.';
+  const safeCode=/^[a-z0-9_]{1,60}$/.test(code)?code:'';
+  return 'Falha na autenticação'+(status?' (HTTP '+status+(safeCode?' · '+safeCode:'')+')':'')+'. Procure o administrador se persistir.';
 }
 async function signIn(email,password){
   const data=await authRequest('token?grant_type=password',{email,password});
@@ -954,6 +1084,8 @@ async function signOut(){
   showLogin();
 }
 function showLogin(){
+  document.getElementById('workSchedulesTestNav').style.display='none';
+  document.getElementById('workSchedulesTestView').style.display='none';
   document.getElementById('appShell').style.display='none';
   document.getElementById('loginScreen').style.display='flex';
   document.getElementById('loginPassword').value='';
@@ -1056,7 +1188,11 @@ function canDo(action){
   const parent={plantoes_excluir:'plantoes',solicitacoes_excluir:'solicitacoes',manutencoes_excluir:'manutencoes',erros_corrigir:'erros_equipe'}[action];
   return p.includes(action)&&(!parent||p.includes(parent));
 }
+function canPreviewWorkSchedules(){return Boolean(authSession?.user?.id && currentRole()==='admin')}
 function applyAccessControls(){
+  const previewNav=document.getElementById('workSchedulesTestNav');
+  if(previewNav)previewNav.style.display=canPreviewWorkSchedules()?'flex':'none';
+  if(!canPreviewWorkSchedules())document.getElementById('workSchedulesTestView').style.display='none';
   Object.entries(NAV_PERMISSION).forEach(([id,perm])=>{
     const el=document.getElementById(id); if(el)el.style.display=(id==='errorsNav'?canAccessErrors():canAccess(perm))?'flex':'none';
   });
@@ -1602,7 +1738,7 @@ function toggleAlertPanel(force){
 }
 
 function setActiveNav(id){document.querySelectorAll('.nav').forEach(n=>n.classList.remove('on'));const n=document.getElementById(id);if(n)n.classList.add('on')}
-function hideViews(){['dashboardView','agendaView','requestsView','historyView','teamView','plantaoView','errorsView','airView','usersView','reportsView','osTypesView','attendanceTypesView'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='none'})}
+function hideViews(){['dashboardView','agendaView','requestsView','historyView','teamView','plantaoView','errorsView','airView','usersView','reportsView','osTypesView','attendanceTypesView','workSchedulesTestView'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='none'})}
 const OS_TYPES=[["Fibra VILAS", "Instalações fibras: Vila Serrana, Goiaminas, Cabeceira da Mata, Igrejinha, São Vicente e Passa Três.", "Conferir se o endereço está em uma das localidades atendidas por esse tipo de OS."], ["Instalação de câmera", "Quando for realizada a instalação de uma câmera.", ""], ["Instalação rede interna", "Quando for necessário realizar cabeamento ou instalar uma rede interna, seja por fibra ou rádio.", "Utilizar para serviços de instalação, não para reparos em cabeamento já existente."], ["Instalação Wi-Fi extra", "Quando for instalar um roteador adicional da empresa.", "Não utilizar quando o roteador for equipamento próprio do cliente."], ["Sem internet", "Quando o cliente estiver offline, sem consumo ou com unplugged na antena.", ""], ["Mudança de ponto", "Quando houver mudança dos equipamentos de local, dentro do mesmo endereço.", "Não confundir com mudança de endereço."], ["Mudança de endereço", "Quando houver mudança dos equipamentos para outro endereço.", ""], ["Reativação", "Quando é no mesmo endereço. O tipo de atendimento muda conforme o cliente: se for no mesmo endereço, o tipo e OS é Reativação. Reativação com endereço diferente, a OS será Instalação e o tipo de atendimento Reativação.", "Mesmo endereço: OS Reativação. Outro endereço: OS Instalação e tipo de atendimento Reativação."], ["Suporte câmera", "Quando for necessário realizar algum reparo ou suporte especificamente na câmera do cliente.", ""], ["Suporte rede interna", "Quando o cliente possuir equipamentos cabeados ou rede interna própria e precisar de suporte nessa estrutura.", "Utilizar para reparos ou problemas em uma estrutura já existente."], ["Upgrade", "O upgrade deve ser registrado somente como tipo de atendimento. A OS deve corresponder ao serviço realizado.", "Exemplo: Upgrade + câmera = atendimento Upgrade e OS Instalação de câmera."], ["Retirada", "Quando o cliente solicitar a retirada dos equipamentos.", "Não confundir com Retirada inadimplente."], ["Retirada inadimplente", "Quando o cliente possuir mais de uma mensalidade em aberto e não houver retorno para negociação da dívida.", "Utilizar para retirada por inadimplência, não por solicitação do cliente."], ["Orçamento", "Para quando uma equipe específica precisar ir até o local para realizar um orçamento, seja em escolas ou para instalação de rede interna por fibra ou rádio. Nas migrações e instalações no Crispim Santana, em Arinos, a equipe deverá ir até o local para verificar se é possível realizar o serviço.", ""], ["Instalação urbana", "Para instalações de fibra na área urbana.", "Em planos PRO, não esquecer de adicionar também a OS Instalação de câmera."]];
 function renderOsTypes(){
  const body=document.getElementById('osTypesBody'); if(!canAccess('tipos_os')){body.innerHTML='';return;}
@@ -3369,11 +3505,11 @@ document.getElementById('prevMonth').onclick=()=>{viewDate=new Date(viewDate.get
 document.getElementById('nextMonth').onclick=()=>{viewDate=new Date(viewDate.getFullYear(),viewDate.getMonth()+1,1);load()};
 document.getElementById('openRequestNav').onclick=()=>{if(canAccess('nova_solicitacao'))openRequest()};
 const sidebarToggle=document.getElementById('sidebarToggle');
-if(localStorage.getItem('escala_sidebar_collapsed')==='1')document.body.classList.add('sidebar-collapsed');
+try{if(localStorage.getItem('escala_sidebar_collapsed')==='1')document.body.classList.add('sidebar-collapsed');}catch(e){}
 sidebarToggle.onclick=()=>{
   document.body.classList.toggle('sidebar-collapsed');
   const collapsed=document.body.classList.contains('sidebar-collapsed');
-  localStorage.setItem('escala_sidebar_collapsed',collapsed?'1':'0');
+  try{localStorage.setItem('escala_sidebar_collapsed',collapsed?'1':'0');}catch(e){}
   sidebarToggle.title=collapsed?'Expandir menu':'Recolher menu';
   sidebarToggle.setAttribute('aria-label',sidebarToggle.title);
 };
@@ -3386,6 +3522,155 @@ document.getElementById('osTypesNav').onclick=showOsTypes;
 document.getElementById('osTypesSearch').oninput=renderOsTypes;
 document.getElementById('attendanceTypesSearch').oninput=renderAttendanceTypes;
 document.getElementById('attendanceTypesNav').onclick=showAttendanceTypes;
+const workSchedulesTest=(()=>{
+
+const teams={'Comercial':['Hemilly','Bruno','Ícaro','Geovana'],'Cobrança':['Elen','Iara'],'Agenda':['Alana','Gabrielly'],'Conferência':['Letícia','Thainá'],'Recepção Buritis':['Kauã','Larissa'],'Recepção Arinos':['Leila','Lais'],'Recepção Cabeceiras':['Rafaella','Joziener'],'Recepção Urucuia':['Paola'],'Call Center':['Caio','Ana','Luis','Ísis','Eberson','Kendall','Samuel']};
+const people=Object.values(teams).flat();let team='Comercial';const roles={Hemilly:'Supervisora',Bruno:'Assistente – Marketing','Ícaro':'Vendedor',Geovana:'Vendedora'};Object.assign(roles,{Caio:'Atendente – fixo',Ana:'Atendente – manhã',Luis:'Atendente – manhã','Ísis':'Atendente – manhã',Eberson:'Atendente – tarde',Kendall:'Atendente – tarde',Samuel:'Atendente – tarde'});for(const [t,ps] of Object.entries(teams))for(const p of ps)roles[p]??=t;
+const shifts={m:['08h00 – 12h00','13h00 – 17h24','8h24','Segunda especial','08h00–17h24'],a:['07h06 – 11h30','13h00 – 17h00','8h24','Seg–Sex','07h06–17h00'],b:['08h06 – 12h00','13h30 – 18h00','8h24','Fixa','08h06–18h00'],c:['07h30 – 13h00','14h00 – 18h00','9h30','Ter–Sex','07h30–18h00'],d:['08h00 – 12h00','Folga à tarde','4h00','Sábado','08h00–12h00'],e:['07h36 – 13h00','15h00 – 18h00','8h24','Seg–Sex','07h36–18h00'],g:['07h30 – 12h00','13h00 – 18h00','9h30','Ter–Sex','07h30–18h00'],h:['07h30 – 11h00','12h00 – 18h00','9h30','Ter–Sex','07h30–18h00'],i:['07h36 – 12h00','14h00 – 18h00','8h24','Seg–Sex','07h36–18h00'],j:['07h36 – 11h00','13h00 – 18h00','8h24','Seg–Sex','07h36–18h00'],k:['08h06 – 11h00','12h30 – 18h00','8h24','Fixa','08h06–18h00'],f:['Folga','Folga','0h00','Folga','Folga'],n:['—','—','—','Sem escala','Sem escala']};
+Object.assign(shifts,{cb_j_mon:['07h36 – 13h00','15h00 – 18h00','8h24','Segunda a sexta (terça a sexta)','07h36–18h00'],cb_r_tue:['07h30 – 12h00','13h00 – 18h00','9h30','Terça a sábado','07h30–18h00'],cb_j_tue:['07h30 – 13h00','14h00 – 18h00','9h30','Terça a sábado','07h30–18h00'],cb_r_mon:['07h36 – 11h00','13h00 – 18h00','8h24','Segunda a sexta (terça a sexta)','07h36–18h00'],cb_j_mon_monday:['07h36 – 11h00','13h00 – 18h00','8h24','Segunda-feira','07h36–18h00'],cb_r_mon_monday:['07h36 – 11h00','13h00 – 18h00','8h24','Segunda-feira','07h36–18h00']});
+Object.assign(shifts,{mon_com:['08h06 – 12h30','14h00 – 18h00','8h24','Segunda-feira (almoço 12h30–14h)','08h06–18h00'],mon_agenda:['07h30 – 11h00','12h30 – 17h24','8h24','Segunda-feira (almoço 11h–12h30)','07h30–17h24'],mon_arinos:['08h00 – 11h00','12h00 – 17h24','8h24','Segunda-feira (almoço 11h–12h)','08h00–17h24'],cb_kl_mon_monday:['07h36 – 11h00','13h00 – 18h00','8h24','Segunda-feira (almoço 11h–13h)','07h36–18h00']});
+const callPairs=[['Luis','Kendall'],['Ana','Eberson'],['Ísis','Samuel']];
+const callCodes={Caio:'cc0',Ana:'cc1',Luis:'cc0','Ísis':'cc2',Eberson:'cc4',Kendall:'cc3',Samuel:'cc5'};
+Object.assign(shifts,Object.fromEntries([
+['cc0','07h00','11h30','12h00','14h42','Manhã'],['cc1','07h00','11h00','11h30','14h42','Manhã'],['cc2','07h00','10h30','11h00','14h42','Manhã'],['cc3','12h18','17h30','18h00','20h00','Tarde'],['cc4','12h18','16h30','17h00','20h00','Tarde'],['cc5','12h18','17h00','17h30','20h00','Tarde'],['cs0','10h18','15h30','16h00','18h00','Plantão sábado'],['cs1','10h18','16h00','16h30','18h00','Plantão sábado'],['cd0','07h00','10h00','10h30','14h42','Plantão domingo'],['cd1','07h00','10h30','11h00','14h42','Plantão domingo']].map(([k,a,b,c,d,l])=>[k,[a+' – '+b,c+' – '+d,'7h12',l,a+'–'+d]])));
+const callCenterOverrides={
+'2026-12-13':{'Ísis':'cd0','Samuel':'cd1'},
+'2026-12-14':{},
+'2026-12-15':{'Luis':'f','Kendall':'f'},
+'2026-12-17':{'Ísis':'f','Samuel':'f'},
+'2026-12-19':{'Luis':'cs0','Kendall':'cs1'},
+'2026-12-20':{'Luis':'cd0','Kendall':'cd1'},
+'2026-12-21':{},
+'2026-12-22':{},
+'2026-12-25':{'Ana':'hp0','Eberson':'hp1'},
+'2026-12-26':{'Ana':'cs0','Eberson':'cs1'},
+'2026-12-27':{'Ana':'cd0','Eberson':'cd1'},
+'2026-12-30':{'Ana':'f','Eberson':'f'},
+'2027-01-01':{'Ísis':'hp0','Samuel':'hp1'},
+'2027-01-02':{'Ísis':'cs0','Samuel':'cs1'}
+};
+function callCode(p,d){let day=d.getDay();if(p==='Caio')return day>=2?'cc0':'f';let key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');let pair=callPairs.findIndex(a=>a.includes(p)),slot=callPairs[pair].indexOf(p);const pairForSaturday=sat=>((Math.floor((utc(sat)-utc(parse('2026-12-19')))/604800000)%3)+3)%3;let lastSaturday=new Date(d.getFullYear(),d.getMonth(),d.getDate()+(day===0?-1:6-day));let weekendPair=pairForSaturday(lastSaturday);let special=callCenterOverrides[key];if(special&&Object.prototype.hasOwnProperty.call(special,p))return special[p];if(day===0)return pair===weekendPair?'cd'+slot:'f';if(day===6)return pair===weekendPair?'cs'+slot:'f';if(day===2||day===3||day===4){let offDay=pair===0?2:pair===1?3:4;if(day===offDay){let previousSundaySaturday=new Date(d.getFullYear(),d.getMonth(),d.getDate()-(day+1));let previousSundayPair=pairForSaturday(previousSundaySaturday);if(pair===weekendPair||pair===previousSundayPair)return'f';}}return p==='Ana'&&day===1?'cc2':callCodes[p];}
+const fixed={Hemilly:'a',Bruno:'b',Paola:'k'};const pairs=[['Ícaro','Geovana','a','c'],['Elen','Iara','e','g'],['Alana','Gabrielly','e','h'],['Thainá','Letícia','i','g'],['Kauã','Larissa','e','h'],['Leila','Lais','j','c'],['Rafaella','Joziener','j','c']];const config=Object.fromEntries(pairs.flatMap(([p,q,a,b])=>[[p,{early:true,a,b}],[q,{early:false,a,b}]]));config['Rafaella'].early=false;config['Joziener'].early=true;config['Elen'].early=false;config['Iara'].early=true;const scopePeople=()=>team?teams[team]:people;
+const $=id=>document.getElementById(id);const utc=d=>Date.UTC(d.getFullYear(),d.getMonth(),d.getDate());const sunday=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()-d.getDay());const parse=s=>{let [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};let anchor=parse('2026-12-13'),selected=parse('2026-12-13'),view=new Date(selected.getFullYear(),selected.getMonth(),1);const launch=parse('2026-12-13');const municipalHolidays={'3-1':'Aniversário da cidade (feriado municipal)'};const nationalHolidays={'1-1':'Confraternização Universal','4-21':'Tiradentes','5-1':'Dia do Trabalho','9-7':'Independência do Brasil','10-12':'Nossa Senhora Aparecida','11-2':'Finados','11-15':'Proclamação da República','11-20':'Consciência Negra','12-25':'Natal'};
+function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),n=h+l-7*m+114;return Date.UTC(y,Math.floor(n/31)-1,n%31+1)}
+function holiday(d){if(utc(d)<utc(launch))return '';return municipalHolidays[(d.getMonth()+1)+'-'+d.getDate()]||nationalHolidays[(d.getMonth()+1)+'-'+d.getDate()]||(utc(d)===easter(d.getFullYear())-2*86400000?'Paixão de Cristo':'')}
+const holidayDuty={'2026-12-25':['Ana','Eberson'],'2027-01-01':['Ísis','Samuel']};
+function duty(d){return holidayDuty[d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')]||[];}
+shifts.hp0=['07h00 – 11h00','11h30 – 14h42','7h12','Plantão de feriado','07h00–14h42'];shifts.hp1=['07h00 – 11h30','12h00 – 14h42','7h12','Plantão de feriado','07h00–14h42'];
+function code(p,d){if(utc(d)<utc(launch))return'n';if(holiday(d)){let slot=duty(d).indexOf(p);return slot<0?'f':'hp'+slot;}if(p in callCodes)return callCode(p,d);let day=d.getDay();if(fixed[p])return day>=1&&day<=5?(p==='Bruno'&&day===1?'mon_com':fixed[p]):'f';if(day===0)return'f';let w=Math.round((utc(sunday(d))-utc(sunday(anchor)))/604800000);let x=config[p];let early=x.early===(w%2===0);if(p==='Iara')return early?(day===6?'f':'e'):(day===1?'f':day===6?'d':'c');if(p==='Elen')return early?(day===6?'f':'e'):(day===3?'f':day===6?'d':day===1?'c':'g');if(['Ícaro','Geovana'].includes(p)){
+    if(day===1)return early?'mon_agenda':'f';
+    if(day===6)return early?'f':'d';
+    return early?(p==='Ícaro'?'j':'e'):(p==='Ícaro'?'h':'c');
+  }if(['Alana','Gabrielly'].includes(p)){
+    if(day===1)return early?'mon_agenda':'f';
+    if(day===6)return early?'f':'d';
+    return early?(p==='Alana'?'j':'e'):(p==='Alana'?'h':'c');
+  }if(['Letícia','Thainá'].includes(p)){
+    if(day===1)return early?'cb_r_mon_monday':'f';
+    if(day===6)return early?'f':'d';
+    return early?(p==='Letícia'?'j':'e'):(p==='Letícia'?'h':'c');
+  }if(['Kauã','Larissa'].includes(p)){
+    if(day===1)return early?'cb_kl_mon_monday':'f';
+    if(day===6)return early?'f':'d';
+    return early?(p==='Larissa'?'j':'e'):(p==='Larissa'?'h':'c');
+  }if(['Lais','Leila'].includes(p)){
+    if(day===1)return early?'mon_arinos':'f';
+    if(day===6)return early?'f':'d';
+    return early?(p==='Lais'?'cb_j_mon':'cb_r_mon'):(p==='Lais'?'cb_j_tue':'cb_r_tue');
+  }if(['Rafaella','Joziener'].includes(p)){
+    const monFri = early;
+    if(day===1){
+      if(!monFri)return'f';
+      return p==='Joziener'?'cb_j_mon_monday':'cb_r_mon_monday';
+    }
+    if(day===6)return monFri?'f':'d';
+    return monFri?(p==='Joziener'?'cb_j_mon':'cb_r_mon'):(p==='Joziener'?'cb_j_tue':'cb_r_tue');
+  }
+  return early?(day===6?'f':x.a):(day===1?'f':day===6?'d':x.b)}
+function coverageMessage(){let msg='';if(!holiday(selected)&&utc(selected)>=utc(launch)){let day=selected.getDay();if(team==='Recepção Arinos'&&day===1)msg='Segunda: escritório aberto das 08h às 11h e das 12h às 17h24.';if(team==='Recepção Cabeceiras'&&day===1)msg='Segunda: expediente das 07h36 às 11h e das 13h às 18h. Elen cobre o almoço das 11h às 13h.';if(team==='Recepção Buritis'&&day===1)msg='Segunda: expediente das 07h36 às 11h e das 13h às 18h. Ana cobre integralmente o almoço das 11h às 13h.';if(team==='Agenda'&&day===1)msg='Segunda: somente uma colaboradora em expediente, das 07h30 às 11h e das 12h30 às 17h24. Sem cobertura interna das 11h às 12h30.';if(team==='Conferência'&&day===1)msg='Segunda: somente uma colaboradora em expediente, das 07h36 às 11h e das 13h às 18h. Sem cobertura interna das 11h às 13h.';if(team==='Cobrança'&&day===3&&code('Elen',selected)==='f')msg='Iara trabalha sozinha; intervalo sem cobertura interna das 13h às 15h.';if(team==='Cobrança'&&day===1)msg=code('Iara',selected)==='f'?'Elen atende Cobrança e apoia Cabeceiras das 11h às 13h simultaneamente. Cobrança sem atendimento no intervalo das 13h às 15h.':'Elen atende Cobrança e apoia Cabeceiras das 11h às 13h simultaneamente. Cobrança sem cobertura interna das 13h às 14h, quando os intervalos coincidem. Iara permanece em intervalo até as 15h.';if(team==='Cobrança'&&day>=2&&day<=5&&code('Iara',selected)==='c'&&code('Elen',selected)==='e')msg='Intervalos coincidem das 13h às 14h; Cobrança sem cobertura interna nesse período.';}if(team==='Call Center'&&!holiday(selected)&&selected.getDay()===1&&utc(selected)>=utc(launch))msg='Ana trabalha das 07h às 10h30 e das 11h às 14h42 e apoia a recepção de Buritis das 11h às 13h.';return msg;}
+
+const el=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const months=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const isDuty=k=>/^(?:cs|cd|hp)\d/.test(k);
+let individual=false, ready=false;
+function chosen(){return el('wsPerson').value;}
+function scope(){return chosen()?[chosen()]:scopePeople();}
+function localToday(){const now=new Date();return new Date(now.getFullYear(),now.getMonth(),now.getDate());}
+function resetDate(){selected=localToday();if(utc(selected)<utc(launch))selected=new Date(launch);view=new Date(selected.getFullYear(),selected.getMonth(),1);}
+function refreshPeople(keep=''){const ps=scopePeople();el('wsPerson').innerHTML=(individual?'':'<option value="">Todos os funcionários da equipe</option>')+ps.map(p=>'<option value="'+esc(p)+'">'+esc(p)+'</option>').join('');if(keep&&ps.includes(keep))el('wsPerson').value=keep;else if(individual)el('wsPerson').value=ps[0];}
+function setMode(value,person=''){individual=value;el('wsTeamMode').setAttribute('aria-pressed',String(!value));el('wsPersonMode').setAttribute('aria-pressed',String(value));el('wsModeNote').hidden=!value;el('wsShowOff').parentElement.hidden=value;refreshPeople(person||chosen());if(!value&&!person)el('wsPerson').value='';render();}
+function changeMonth(y,m){if(!Number.isInteger(y)||!Number.isInteger(m)||y<2026||y>9999)return;if(y===2026&&m<11)m=11;view=new Date(y,m,1);selected=utc(view)<utc(launch)?new Date(launch):new Date(view);render();}
+function moveMonth(delta){const date=new Date(view.getFullYear(),view.getMonth()+delta,1);if(utc(date)<utc(new Date(2026,11,1)))return;changeMonth(date.getFullYear(),date.getMonth());}
+function status(k){return k==='n'?'Sem escala':k==='f'?'Folga':isDuty(k)?shifts[k][3]:'Expediente';}
+function details(){
+  const ps=scope(), list=ps.map(p=>({p,k:code(p,selected)})), num=list.filter(x=>!['f','n'].includes(x.k)).length, off=list.filter(x=>x.k==='f').length;
+  el('wsDetailTitle').textContent=selected.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  el('wsCounts').innerHTML='<span><b>'+num+'</b> em trabalho</span><span><b>'+off+'</b> de folga</span>';
+  let notices=[];
+  if(utc(selected)<utc(launch))notices.push('Não há escala cadastrada para esta data. A consulta começa em 13/12/2026.');
+  else if(holiday(selected))notices.push('Feriado — '+holiday(selected)+(duty(selected).length?' · Plantão exclusivo do Call Center: '+duty(selected).join(' e ')+' (07h00–14h42, intervalos alternados). Demais colaboradores de folga.':' · Todos de folga.'));
+  else{
+    if(selected.getDay()===1&&team==='Comercial')notices.push('Segunda: almoço do vendedor das 11h às 12h30. Bruno em expediente nesse intervalo.');
+    if(selected.getDay()===6)notices.push(team==='Call Center'?'Plantão até 18h00.':'Expediente até 12h00. Folga à tarde.');
+    const msg=coverageMessage();if(msg)notices.push(msg);
+  }
+  el('wsNotices').innerHTML=notices.map(n=>'<div class="ws-notice">'+esc(n)+'</div>').join('');
+  el('wsDetails').innerHTML=list.map(({p,k})=>{const s=shifts[k];return '<tr><td><button type="button" class="ws-personlink" data-ws-person="'+esc(p)+'">'+esc(p)+'</button><small>'+esc(roles[p])+'</small></td><td>'+esc(s[0])+'</td><td>'+esc(s[1])+'</td><td><b>'+esc(s[2])+'</b></td><td><span class="'+(['f','n'].includes(k)?'ws-offtext':'ws-statuswork')+'">'+esc(status(k))+'</span></td></tr>';}).join('');
+}
+function render(){
+  if(!canPreviewWorkSchedules())return;
+  const y=view.getFullYear(),m=view.getMonth(),ps=scope(),person=chosen();
+  el('wsMonth').value=String(m);el('wsYear').value=y;
+  Array.from(el('wsMonth').options).forEach(o=>{o.disabled=y===2026&&Number(o.value)<11;});
+  el('wsPrev').disabled=y===2026&&m===11;el('wsNext').disabled=y===9999&&m===11;
+  el('wsCalendarTitle').textContent=person?'Calendário de '+person:'Calendário · '+(team||'Todas as equipes');
+  el('wsPeriod').textContent=months[m]+' de '+y+(person?' · '+roles[person]:' · '+ps.length+' colaboradores');
+  const grid=el('wsGrid');let html=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map(x=>'<div class="ws-weekday">'+x+'</div>').join('');
+  let start=new Date(y,m,1).getDay(),count=new Date(y,m+1,0).getDate(),today=localToday();
+  for(let i=0;i<Math.ceil((start+count)/7)*7;i++){
+    let n=i-start+1;if(n<1||n>count){html+='<div class="ws-day ws-empty" aria-hidden="true"></div>';continue;}
+    const d=new Date(y,m,n),before=utc(d)<utc(launch),h=holiday(d),active=ps.filter(p=>!['f','n'].includes(code(p,d))).length,sel=utc(d)===utc(selected);
+    const flags=(d.getDay()===0||d.getDay()===6?' ws-weekend':'')+(sel?' ws-selected':'')+(utc(d)===utc(today)?' ws-current':'')+(h?' ws-holiday':'');
+    html+='<button class="ws-day'+flags+'" type="button" data-ws-day="'+n+'" aria-pressed="'+sel+'" aria-label="'+esc(d.toLocaleDateString('pt-BR')+(h?' · '+h:''))+'"><span class="ws-num"><b>'+n+'</b>'+(!person&&!before?'<small class="ws-count">'+active+' ativos</small>':'')+'</span>';
+    if(before)html+='<span class="ws-nd">Sem escala</span>';
+    else{
+      if(h)html+='<span class="ws-holidayname">'+esc(h)+'</span>';
+      for(const p of ps){let k=code(p,d),s=shifts[k];if(k==='f'&&!h&&!el('wsShowOff').checked&&!person)continue;
+        html+='<span class="ws-tag'+(k==='f'?' ws-off':isDuty(k)?' ws-duty':'')+'">'+(!person?'<strong>'+esc(p)+'</strong>':'')+(k==='f'?'Folga':isDuty(k)?'<strong>'+esc(s[3])+'</strong>'+esc(s[0])+'<br>'+esc(s[1]):esc(s[0])+(k==='d'?'':'<br>'+esc(s[1])))+'</span>';
+      }
+    }
+    html+='</button>';
+  }
+  grid.innerHTML=html;details();
+}
+function open(){
+  if(!canPreviewWorkSchedules())return;
+  hideViews();el('workSchedulesTestView').style.display='block';setActiveNav('workSchedulesTestNav');
+  if(!ready){
+    el('wsTeam').innerHTML=Object.keys(teams).map(t=>'<option>'+esc(t)+'</option>').join('');el('wsTeam').value=team;
+    el('wsMonth').innerHTML=months.map((m,i)=>'<option value="'+i+'">'+m+'</option>').join('');
+    resetDate();refreshPeople();
+    el('wsTeam').onchange=()=>{team=el('wsTeam').value;refreshPeople();render();};
+    el('wsPerson').onchange=render;
+    el('wsTeamMode').onclick=()=>setMode(false);
+    el('wsPersonMode').onclick=()=>setMode(true);
+    el('wsMonth').onchange=()=>changeMonth(view.getFullYear(),Number(el('wsMonth').value));
+    el('wsYear').onchange=()=>{const y=Number(el('wsYear').value);if(Number.isInteger(y)&&y>=2026&&y<=9999)changeMonth(y,view.getMonth());else el('wsYear').value=view.getFullYear();};
+    el('wsPrev').onclick=()=>moveMonth(-1);el('wsNext').onclick=()=>moveMonth(1);
+    el('wsToday').onclick=()=>{resetDate();render();};
+    el('wsShowOff').onchange=render;
+    el('wsGrid').onclick=e=>{const button=e.target.closest('[data-ws-day]');if(button){let n=Number(button.dataset.wsDay);selected=new Date(view.getFullYear(),view.getMonth(),n);render();el('wsGrid').querySelector('[data-ws-day="'+n+'"]').focus({preventScroll:true});}};
+    el('wsDetails').onclick=e=>{const item=e.target.closest('[data-ws-person]');if(item)setMode(true,item.dataset.wsPerson);};
+    ready=true;
+  }
+  render();
+}
+return {open};
+
+})();
+document.getElementById('workSchedulesTestNav').onclick=()=>workSchedulesTest.open();
+document.getElementById('workSchedulesTestNav').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();workSchedulesTest.open();}};
 document.getElementById('guidesToggle').onclick=()=>toggleGuides();
 document.getElementById('guidesToggle').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleGuides();}};
 document.getElementById('reportsNav').onclick=()=>{if(canAccess('relatorios'))showReports()};
@@ -3418,15 +3703,18 @@ document.getElementById('loginForm').onsubmit=async e=>{
   error.textContent='';
   btn.disabled=true;
   btn.textContent='Entrando...';
+  let authenticated=false;
   try{
     await signIn(email,password);
+    authenticated=true;
     await showApp();
     await loadSectors();
     await load();
     showFirstAllowedView();
   }catch(err){
-    console.error(err);
-    error.textContent='E-mail ou senha inválidos.';
+    console.warn('Falha ao entrar:',err?.name,err?.authCode||'',err?.authStatus||'');
+    if(authenticated){saveSession(null);showLogin();}
+    error.textContent=loginErrorMessage(err,authenticated);
   }finally{
     btn.disabled=false;
     btn.textContent='Entrar';
