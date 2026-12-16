@@ -412,6 +412,20 @@ body.sidebar-collapsed .brand .logo-mark{display:block}
 #dashboardView .weekly-shift-status.live{background:#ff9c00;color:#111}
 #dashboardView .dash-status{color:#69675c;padding:14px 0}
 </style>
+<style>
+#usersView .users-list-toolbar{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;padding:16px 18px;border-bottom:1px solid #eceadf}
+#usersView .users-list-toolbar label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700;color:#55544c}
+#usersView .users-search-label{flex:1;min-width:min(240px,100%)}
+#usersView .users-list-toolbar input,#usersView .users-list-toolbar select{border:1px solid #dcdacb;border-radius:9px;padding:10px 12px;min-height:42px;font:inherit;font-weight:500;background:#fff;color:#111}
+#usersView .users-list-toolbar input:focus,#usersView .users-list-toolbar select:focus{outline:2px solid #ff9c00;outline-offset:1px}
+#usersView .users-pager{margin:0;min-width:0;flex-wrap:wrap;gap:10px}
+#usersView #usersPagerTop{margin-left:auto;padding:0;border:0;justify-content:flex-end}
+#usersView #usersPagerBottom{padding:14px 18px}
+#usersView .users-pager button{min-height:36px}
+#usersView .users-pager button:disabled{cursor:default}
+#usersView .users-pager [role=status]{white-space:nowrap}
+@media(max-width:850px){#usersView #usersPagerTop{width:100%;margin:0;justify-content:space-between}#usersView .users-list-toolbar{padding:12px}#usersView #usersPagerBottom{padding:12px}}
+</style>
 </head><body>
 <div class="login-screen" id="loginScreen">
   <div class="login-card">
@@ -562,7 +576,15 @@ body.sidebar-collapsed .brand .logo-mark{display:block}
   </table></div>
 </div>
 </section>
-<section id="usersView" style="display:none"><header><div><h1>Usuários</h1><p>Gerencie quem pode acessar o sistema.</p></div><button class="primary" id="newUserBtn">+ Novo usuário</button></header><div class="box table-box"><div class="table-scroll"><table><thead><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Setor</th><th>Status</th><th>Último acesso</th><th>Ações</th></tr></thead><tbody id="usersTableBody"><tr><td colspan="7">Carregando...</td></tr></tbody></table></div></div></section><section id="errorsView" style="display:none">
+<section id="usersView" style="display:none"><header><div><h1>Usuários</h1><p>Gerencie quem pode acessar o sistema.</p></div><button class="primary" id="newUserBtn">+ Novo usuário</button></header><div class="box table-box">
+  <div class="users-list-toolbar">
+    <label class="users-search-label" for="usersSearch">Buscar usuário<input type="search" id="usersSearch" placeholder="Nome ou e-mail" autocomplete="off"></label>
+    <label for="usersPageSize">Usuários por página<select id="usersPageSize"><option value="10" selected>10</option><option value="20">20</option><option value="50">50</option></select></label>
+    <div id="usersPagerTop" class="pager users-pager" aria-label="Paginação superior de usuários"></div>
+  </div>
+  <div class="table-scroll"><table><thead><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Setor</th><th>Status</th><th>Último acesso</th><th>Ações</th></tr></thead><tbody id="usersTableBody"><tr><td colspan="7">Carregando...</td></tr></tbody></table></div>
+  <div id="usersPagerBottom" class="pager users-pager" aria-label="Paginação inferior de usuários"></div>
+</div></section><section id="errorsView" style="display:none">
 <header><div><h1>Erros da Equipe</h1><p>Registre e acompanhe os erros das duplas durante o mês.</p></div><button class="primary" id="newErrorBtn">+ Registrar erro</button></header>
 <div class="box" style="margin-top:24px;padding:20px">
   <div class="requests-toolbar">
@@ -3150,13 +3172,25 @@ async function loadUserCargos(){
   select.innerHTML='<option value="">Selecione o cargo</option>'+userCargoCache.map(c=>`<option value="${c.id}">${safe(c.nome)}</option>`).join('');
   if(current&&userCargoCache.some(c=>String(c.id)===String(current)))select.value=current;
 }
-async function loadUsers(){
+let userListReady=false;
+const userSearchNorm=v=>String(v??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
+function userListPageSize(){
+  const n=Number(document.getElementById('usersPageSize').value);
+  return [10,20,50].includes(n)?n:10;
+}
+function renderUsersPage(){
+  if(!userListReady||currentRole()!=='admin')return;
   const tbody=document.getElementById('usersTableBody');
-  tbody.innerHTML='<tr><td colspan="7">Carregando...</td></tr>';
-  try{
-    const {users}=await userAdminApi({action:'list'});
-    window.userRows=users;
-    const rerenderUsers=()=>{const pageUsers=paginateList('users',window.userRows||[],tbody,rerenderUsers);
+  const q=userSearchNorm(document.getElementById('usersSearch').value);
+  const all=Array.isArray(window.userRows)?window.userRows:[];
+  const list=all.filter(u=>!q||userSearchNorm([u.name,u.email].filter(Boolean).join(' ')).includes(q));
+  const size=userListPageSize(),total=list.length,pages=Math.max(1,Math.ceil(total/size));
+  const page=Math.min(Math.max(pageState.users||1,1),pages);pageState.users=page;
+  const start=(page-1)*size,pageUsers=list.slice(start,start+size);
+  const summary=total?'Mostrando '+(start+1)+'–'+(start+pageUsers.length)+' de '+total:'0 usuários'+(q?' encontrados':'');
+  const nav='<span role="status" aria-live="polite">'+summary+'</span><div><button type="button" data-users-dir="-1"'+(page<=1?' disabled':'')+'>‹ Anterior</button><span>Página '+page+' de '+pages+'</span><button type="button" data-users-dir="1"'+(page>=pages?' disabled':'')+'>Próxima ›</button></div>';
+  document.getElementById('usersPagerTop').innerHTML=nav;
+  document.getElementById('usersPagerBottom').innerHTML=nav;
     tbody.innerHTML=pageUsers.map(u=>{
       const perms=u.role==='admin'?'Acesso total':[...new Set([...BASE_PERMISSIONS,...(u.permissions||[])])].map(permissionLabel).join(', ');
       return `<tr>
@@ -3172,13 +3206,40 @@ async function loadUsers(){
           <button type="button" class="action-btn ${u.active?'deny':'approve'}" data-user-toggle="${u.id}" data-active="${u.active}">${u.active?'Inativar':'Ativar'}</button>
         </td>
       </tr>`;
-    }).join('')||'<tr><td colspan="7">Nenhum usuário.</td></tr>';};
-    resetPage('users');rerenderUsers();
-  }catch(err){console.error(err);tbody.innerHTML=`<tr><td colspan="7">${safe(err.message)}</td></tr>`}
+    }).join('')||'<tr><td colspan="7">'+(q?'Nenhum usuário encontrado para esta busca.':'Nenhum usuário cadastrado.')+'</td></tr>';
+}
+function bindUsersPagination(){
+  document.getElementById('usersSearch').oninput=()=>{resetPage('users');renderUsersPage();};
+  document.getElementById('usersPageSize').onchange=()=>{resetPage('users');renderUsersPage();};
+  for(const id of ['usersPagerTop','usersPagerBottom']){
+    document.getElementById(id).onclick=e=>{
+      const b=e.target.closest('button[data-users-dir]');if(!b||b.disabled||!userListReady)return;
+      pageState.users=(pageState.users||1)+Number(b.dataset.usersDir);renderUsersPage();
+      if(id==='usersPagerBottom')document.getElementById('usersView').scrollIntoView({behavior:'smooth',block:'start'});
+    };
+  }
+}
+async function loadUsers(){
+  if(currentRole()!=='admin')return;
+  const uid=authSession?.user?.id,tbody=document.getElementById('usersTableBody');
+  userListReady=false;
+  tbody.innerHTML='<tr><td colspan="7">Carregando...</td></tr>';
+  document.getElementById('usersPagerTop').innerHTML='';
+  document.getElementById('usersPagerBottom').innerHTML='';
+  bindUsersPagination();
+  try{
+    const {users}=await userAdminApi({action:'list'});
+    if(uid!==authSession?.user?.id||currentRole()!=='admin')return;
+    window.userRows=Array.isArray(users)?users:[];
+    userListReady=true;renderUsersPage();
+  }catch(err){
+    if(uid!==authSession?.user?.id)return;
+    console.error(err);tbody.innerHTML=`<tr><td colspan="7">${safe(err.message)}</td></tr>`;
+  }
 }
 async function showUsers(){
   if(currentRole()!=='admin'){showToast('Acesso restrito a administradores.');return}
-  hideViews();document.getElementById('usersView').style.display='block';setActiveNav('usersNav');await loadUsers()
+  hideViews();document.getElementById('usersView').style.display='block';setActiveNav('usersNav');resetPage('users');document.getElementById('usersSearch').value='';await loadUsers()
 }
 let permissionCatalogCache=[];
 let cargoPermissionCache=[];
