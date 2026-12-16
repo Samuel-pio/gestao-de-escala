@@ -322,6 +322,11 @@ body.sidebar-collapsed .brand .logo-mark{display:block}
 #workSchedulesTestView .ws-check{display:flex;align-items:center;gap:7px;font-size:14px;color:#55544c;margin-top:16px}
 #workSchedulesTestView .ws-check input{accent-color:#ff9c00}
 #workSchedulesTestView [hidden]{display:none!important}
+#workSchedulesTestView .ws-link-toolbar{display:grid;grid-template-columns:minmax(160px,1fr) minmax(220px,1.5fr) auto;gap:12px;align-items:end}
+#workSchedulesTestView .ws-link-toolbar .btn{min-height:42px}
+#workSchedulesTestView #wsMessage{margin-top:20px;font-size:17px}
+@media(max-width:1050px){#workSchedulesTestView .ws-link-toolbar{grid-template-columns:1fr}}
+
 #workSchedulesTestView .ws-calhead{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:15px}
 #workSchedulesTestView h2{margin:0;font-size:23px}
 #workSchedulesTestView .ws-sub{margin:5px 0 0;color:#77766b;font-size:15px}
@@ -582,9 +587,20 @@ body.sidebar-collapsed .brand .logo-mark{display:block}
 <section id="attendanceTypesView" style="display:none"><header><div><h1>Tipos de Atendimentos HubSoft</h1><p>Guia de consulta para classificação dos atendimentos HubSoft.</p></div></header><div class="box"><div class="requests-toolbar"><label for="attendanceTypesSearch">Pesquisar orientação</label><input id="attendanceTypesSearch" type="search" placeholder="Pesquisar atendimento..." autocomplete="off"><span id="attendanceTypesCount" aria-live="polite"></span></div><div style="overflow-x:auto"><table style="min-width:680px;white-space:normal"><thead><tr><th>Abertura</th><th>A que se refere o atendimento</th></tr></thead><tbody id="attendanceTypesBody"></tbody></table></div></div></section>
 
 <section id="workSchedulesTestView" style="display:none">
-  <header><div><h1>Escalas de Trabalho</h1><p>Consulta das jornadas e folgas por equipe e funcionário.</p></div><span class="ws-test">Versão de teste · Administrador</span></header>
+  <header><div><h1 id="wsHeading">Escalas de Trabalho</h1><p id="wsSubtitle">Consulta de jornadas e folgas.</p></div><span class="ws-test" id="wsRole">Somente leitura</span></header>
+  <div class="box ws-panel" id="wsAdminPanel" hidden>
+    <div class="ws-calhead"><div><h2>Vincular escala ao funcionário</h2><p class="ws-sub" id="wsLinkCount"></p></div><button class="btn secondary" id="wsRetry" type="button">Atualizar cadastros</button></div>
+    <div class="ws-link-toolbar">
+      <label class="ws-field">Escala de referência<select id="wsLinkProfile"></select></label>
+      <label class="ws-field">Funcionário cadastrado<select id="wsLinkEmployee"></select></label>
+      <button class="btn primary" id="wsLinkSave" type="button" disabled>Salvar vínculo</button>
+    </div>
+    <p class="ws-sub" id="wsLinkMessage" role="status"></p>
+  </div>
+  <div id="wsMessage" class="box ws-panel ws-notice" role="status" hidden></div>
+  <div id="wsContent" hidden>
   <div class="box ws-panel">
-    <div class="ws-tabs" role="group" aria-label="Modo de consulta">
+    <div class="ws-tabs" id="wsModeTabs" role="group" aria-label="Modo de consulta">
       <button type="button" id="wsTeamMode" aria-pressed="true">Consulta por equipe</button>
       <button type="button" id="wsPersonMode" aria-pressed="false">Prévia Minha Escala</button>
     </div>
@@ -596,7 +612,7 @@ body.sidebar-collapsed .brand .logo-mark{display:block}
       <button type="button" class="btn secondary ws-today" id="wsToday">Hoje</button>
     </div>
     <label class="ws-check"><input id="wsShowOff" type="checkbox" checked> Exibir colaboradores de folga</label>
-    <p class="ws-sub" id="wsModeNote" hidden>Simulação da visão individual. Nesta versão, escolha o funcionário para visualizar a escala dele.</p>
+    <p class="ws-sub" id="wsModeNote" hidden>Prévia da consulta individual do funcionário selecionado.</p>
   </div>
   <div class="box ws-panel">
     <div class="ws-calhead"><div><h2 id="wsCalendarTitle">Calendário mensal</h2><p id="wsPeriod" class="ws-sub" aria-live="polite"></p></div>
@@ -610,6 +626,7 @@ body.sidebar-collapsed .brand .logo-mark{display:block}
     <div id="wsNotices" class="ws-notices"></div>
     <div class="ws-scroll"><table class="ws-table"><thead><tr><th>Funcionário</th><th>1º período</th><th>2º período</th><th>Jornada diária</th><th>Situação</th></tr></thead><tbody id="wsDetails"></tbody></table></div>
   </div>
+</div>
 </section>
 
 <section id="reportsView" style="display:none">
@@ -1084,6 +1101,7 @@ async function signOut(){
   showLogin();
 }
 function showLogin(){
+  workSchedulesTest.reset();
   document.getElementById('workSchedulesTestNav').style.display='none';
   document.getElementById('workSchedulesTestView').style.display='none';
   document.getElementById('appShell').style.display='none';
@@ -1188,10 +1206,10 @@ function canDo(action){
   const parent={plantoes_excluir:'plantoes',solicitacoes_excluir:'solicitacoes',manutencoes_excluir:'manutencoes',erros_corrigir:'erros_equipe'}[action];
   return p.includes(action)&&(!parent||p.includes(parent));
 }
-function canPreviewWorkSchedules(){return Boolean(authSession?.user?.id && currentRole()==='admin')}
+function canPreviewWorkSchedules(){return Boolean(authSession?.user?.id)}
 function applyAccessControls(){
   const previewNav=document.getElementById('workSchedulesTestNav');
-  if(previewNav)previewNav.style.display=canPreviewWorkSchedules()?'flex':'none';
+  if(previewNav){previewNav.style.display=canPreviewWorkSchedules()?'flex':'none';const title=currentRole()==='admin'?'Escalas de Trabalho':'Minha Escala';previewNav.dataset.label=title;previewNav.querySelector('span').textContent=title;}
   if(!canPreviewWorkSchedules())document.getElementById('workSchedulesTestView').style.display='none';
   Object.entries(NAV_PERMISSION).forEach(([id,perm])=>{
     const el=document.getElementById(id); if(el)el.style.display=(id==='errorsNav'?canAccessErrors():canAccess(perm))?'flex':'none';
@@ -1212,6 +1230,7 @@ function showFirstAllowedView(){
   if(canAccess('relatorios'))return showReports();
   if(canAccess('tipos_os'))return showOsTypes();
   if(canAccess('tipos_atendimentos'))return showAttendanceTypes();
+  if(canPreviewWorkSchedules())return workSchedulesTest.open();
   hideViews();
 }
 async function showApp(){
@@ -3523,150 +3542,221 @@ document.getElementById('osTypesSearch').oninput=renderOsTypes;
 document.getElementById('attendanceTypesSearch').oninput=renderAttendanceTypes;
 document.getElementById('attendanceTypesNav').onclick=showAttendanceTypes;
 const workSchedulesTest=(()=>{
-
-const teams={'Comercial':['Hemilly','Bruno','Ícaro','Geovana'],'Cobrança':['Elen','Iara'],'Agenda':['Alana','Gabrielly'],'Conferência':['Letícia','Thainá'],'Recepção Buritis':['Kauã','Larissa'],'Recepção Arinos':['Leila','Lais'],'Recepção Cabeceiras':['Rafaella','Joziener'],'Recepção Urucuia':['Paola'],'Call Center':['Caio','Ana','Luis','Ísis','Eberson','Kendall','Samuel']};
-const people=Object.values(teams).flat();let team='Comercial';const roles={Hemilly:'Supervisora',Bruno:'Assistente – Marketing','Ícaro':'Vendedor',Geovana:'Vendedora'};Object.assign(roles,{Caio:'Atendente – fixo',Ana:'Atendente – manhã',Luis:'Atendente – manhã','Ísis':'Atendente – manhã',Eberson:'Atendente – tarde',Kendall:'Atendente – tarde',Samuel:'Atendente – tarde'});for(const [t,ps] of Object.entries(teams))for(const p of ps)roles[p]??=t;
-const shifts={m:['08h00 – 12h00','13h00 – 17h24','8h24','Segunda especial','08h00–17h24'],a:['07h06 – 11h30','13h00 – 17h00','8h24','Seg–Sex','07h06–17h00'],b:['08h06 – 12h00','13h30 – 18h00','8h24','Fixa','08h06–18h00'],c:['07h30 – 13h00','14h00 – 18h00','9h30','Ter–Sex','07h30–18h00'],d:['08h00 – 12h00','Folga à tarde','4h00','Sábado','08h00–12h00'],e:['07h36 – 13h00','15h00 – 18h00','8h24','Seg–Sex','07h36–18h00'],g:['07h30 – 12h00','13h00 – 18h00','9h30','Ter–Sex','07h30–18h00'],h:['07h30 – 11h00','12h00 – 18h00','9h30','Ter–Sex','07h30–18h00'],i:['07h36 – 12h00','14h00 – 18h00','8h24','Seg–Sex','07h36–18h00'],j:['07h36 – 11h00','13h00 – 18h00','8h24','Seg–Sex','07h36–18h00'],k:['08h06 – 11h00','12h30 – 18h00','8h24','Fixa','08h06–18h00'],f:['Folga','Folga','0h00','Folga','Folga'],n:['—','—','—','Sem escala','Sem escala']};
-Object.assign(shifts,{cb_j_mon:['07h36 – 13h00','15h00 – 18h00','8h24','Segunda a sexta (terça a sexta)','07h36–18h00'],cb_r_tue:['07h30 – 12h00','13h00 – 18h00','9h30','Terça a sábado','07h30–18h00'],cb_j_tue:['07h30 – 13h00','14h00 – 18h00','9h30','Terça a sábado','07h30–18h00'],cb_r_mon:['07h36 – 11h00','13h00 – 18h00','8h24','Segunda a sexta (terça a sexta)','07h36–18h00'],cb_j_mon_monday:['07h36 – 11h00','13h00 – 18h00','8h24','Segunda-feira','07h36–18h00'],cb_r_mon_monday:['07h36 – 11h00','13h00 – 18h00','8h24','Segunda-feira','07h36–18h00']});
-Object.assign(shifts,{mon_com:['08h06 – 12h30','14h00 – 18h00','8h24','Segunda-feira (almoço 12h30–14h)','08h06–18h00'],mon_agenda:['07h30 – 11h00','12h30 – 17h24','8h24','Segunda-feira (almoço 11h–12h30)','07h30–17h24'],mon_arinos:['08h00 – 11h00','12h00 – 17h24','8h24','Segunda-feira (almoço 11h–12h)','08h00–17h24'],cb_kl_mon_monday:['07h36 – 11h00','13h00 – 18h00','8h24','Segunda-feira (almoço 11h–13h)','07h36–18h00']});
-const callPairs=[['Luis','Kendall'],['Ana','Eberson'],['Ísis','Samuel']];
-const callCodes={Caio:'cc0',Ana:'cc1',Luis:'cc0','Ísis':'cc2',Eberson:'cc4',Kendall:'cc3',Samuel:'cc5'};
-Object.assign(shifts,Object.fromEntries([
-['cc0','07h00','11h30','12h00','14h42','Manhã'],['cc1','07h00','11h00','11h30','14h42','Manhã'],['cc2','07h00','10h30','11h00','14h42','Manhã'],['cc3','12h18','17h30','18h00','20h00','Tarde'],['cc4','12h18','16h30','17h00','20h00','Tarde'],['cc5','12h18','17h00','17h30','20h00','Tarde'],['cs0','10h18','15h30','16h00','18h00','Plantão sábado'],['cs1','10h18','16h00','16h30','18h00','Plantão sábado'],['cd0','07h00','10h00','10h30','14h42','Plantão domingo'],['cd1','07h00','10h30','11h00','14h42','Plantão domingo']].map(([k,a,b,c,d,l])=>[k,[a+' – '+b,c+' – '+d,'7h12',l,a+'–'+d]])));
-const callCenterOverrides={
-'2026-12-13':{'Ísis':'cd0','Samuel':'cd1'},
-'2026-12-14':{},
-'2026-12-15':{'Luis':'f','Kendall':'f'},
-'2026-12-17':{'Ísis':'f','Samuel':'f'},
-'2026-12-19':{'Luis':'cs0','Kendall':'cs1'},
-'2026-12-20':{'Luis':'cd0','Kendall':'cd1'},
-'2026-12-21':{},
-'2026-12-22':{},
-'2026-12-25':{'Ana':'hp0','Eberson':'hp1'},
-'2026-12-26':{'Ana':'cs0','Eberson':'cs1'},
-'2026-12-27':{'Ana':'cd0','Eberson':'cd1'},
-'2026-12-30':{'Ana':'f','Eberson':'f'},
-'2027-01-01':{'Ísis':'hp0','Samuel':'hp1'},
-'2027-01-02':{'Ísis':'cs0','Samuel':'cs1'}
-};
-function callCode(p,d){let day=d.getDay();if(p==='Caio')return day>=2?'cc0':'f';let key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');let pair=callPairs.findIndex(a=>a.includes(p)),slot=callPairs[pair].indexOf(p);const pairForSaturday=sat=>((Math.floor((utc(sat)-utc(parse('2026-12-19')))/604800000)%3)+3)%3;let lastSaturday=new Date(d.getFullYear(),d.getMonth(),d.getDate()+(day===0?-1:6-day));let weekendPair=pairForSaturday(lastSaturday);let special=callCenterOverrides[key];if(special&&Object.prototype.hasOwnProperty.call(special,p))return special[p];if(day===0)return pair===weekendPair?'cd'+slot:'f';if(day===6)return pair===weekendPair?'cs'+slot:'f';if(day===2||day===3||day===4){let offDay=pair===0?2:pair===1?3:4;if(day===offDay){let previousSundaySaturday=new Date(d.getFullYear(),d.getMonth(),d.getDate()-(day+1));let previousSundayPair=pairForSaturday(previousSundaySaturday);if(pair===weekendPair||pair===previousSundayPair)return'f';}}return p==='Ana'&&day===1?'cc2':callCodes[p];}
-const fixed={Hemilly:'a',Bruno:'b',Paola:'k'};const pairs=[['Ícaro','Geovana','a','c'],['Elen','Iara','e','g'],['Alana','Gabrielly','e','h'],['Thainá','Letícia','i','g'],['Kauã','Larissa','e','h'],['Leila','Lais','j','c'],['Rafaella','Joziener','j','c']];const config=Object.fromEntries(pairs.flatMap(([p,q,a,b])=>[[p,{early:true,a,b}],[q,{early:false,a,b}]]));config['Rafaella'].early=false;config['Joziener'].early=true;config['Elen'].early=false;config['Iara'].early=true;const scopePeople=()=>team?teams[team]:people;
-const $=id=>document.getElementById(id);const utc=d=>Date.UTC(d.getFullYear(),d.getMonth(),d.getDate());const sunday=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()-d.getDay());const parse=s=>{let [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};let anchor=parse('2026-12-13'),selected=parse('2026-12-13'),view=new Date(selected.getFullYear(),selected.getMonth(),1);const launch=parse('2026-12-13');const municipalHolidays={'3-1':'Aniversário da cidade (feriado municipal)'};const nationalHolidays={'1-1':'Confraternização Universal','4-21':'Tiradentes','5-1':'Dia do Trabalho','9-7':'Independência do Brasil','10-12':'Nossa Senhora Aparecida','11-2':'Finados','11-15':'Proclamação da República','11-20':'Consciência Negra','12-25':'Natal'};
-function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),n=h+l-7*m+114;return Date.UTC(y,Math.floor(n/31)-1,n%31+1)}
-function holiday(d){if(utc(d)<utc(launch))return '';return municipalHolidays[(d.getMonth()+1)+'-'+d.getDate()]||nationalHolidays[(d.getMonth()+1)+'-'+d.getDate()]||(utc(d)===easter(d.getFullYear())-2*86400000?'Paixão de Cristo':'')}
-const holidayDuty={'2026-12-25':['Ana','Eberson'],'2027-01-01':['Ísis','Samuel']};
-function duty(d){return holidayDuty[d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')]||[];}
-shifts.hp0=['07h00 – 11h00','11h30 – 14h42','7h12','Plantão de feriado','07h00–14h42'];shifts.hp1=['07h00 – 11h30','12h00 – 14h42','7h12','Plantão de feriado','07h00–14h42'];
-function code(p,d){if(utc(d)<utc(launch))return'n';if(holiday(d)){let slot=duty(d).indexOf(p);return slot<0?'f':'hp'+slot;}if(p in callCodes)return callCode(p,d);let day=d.getDay();if(fixed[p])return day>=1&&day<=5?(p==='Bruno'&&day===1?'mon_com':fixed[p]):'f';if(day===0)return'f';let w=Math.round((utc(sunday(d))-utc(sunday(anchor)))/604800000);let x=config[p];let early=x.early===(w%2===0);if(p==='Iara')return early?(day===6?'f':'e'):(day===1?'f':day===6?'d':'c');if(p==='Elen')return early?(day===6?'f':'e'):(day===3?'f':day===6?'d':day===1?'c':'g');if(['Ícaro','Geovana'].includes(p)){
-    if(day===1)return early?'mon_agenda':'f';
-    if(day===6)return early?'f':'d';
-    return early?(p==='Ícaro'?'j':'e'):(p==='Ícaro'?'h':'c');
-  }if(['Alana','Gabrielly'].includes(p)){
-    if(day===1)return early?'mon_agenda':'f';
-    if(day===6)return early?'f':'d';
-    return early?(p==='Alana'?'j':'e'):(p==='Alana'?'h':'c');
-  }if(['Letícia','Thainá'].includes(p)){
-    if(day===1)return early?'cb_r_mon_monday':'f';
-    if(day===6)return early?'f':'d';
-    return early?(p==='Letícia'?'j':'e'):(p==='Letícia'?'h':'c');
-  }if(['Kauã','Larissa'].includes(p)){
-    if(day===1)return early?'cb_kl_mon_monday':'f';
-    if(day===6)return early?'f':'d';
-    return early?(p==='Larissa'?'j':'e'):(p==='Larissa'?'h':'c');
-  }if(['Lais','Leila'].includes(p)){
-    if(day===1)return early?'mon_arinos':'f';
-    if(day===6)return early?'f':'d';
-    return early?(p==='Lais'?'cb_j_mon':'cb_r_mon'):(p==='Lais'?'cb_j_tue':'cb_r_tue');
-  }if(['Rafaella','Joziener'].includes(p)){
-    const monFri = early;
-    if(day===1){
-      if(!monFri)return'f';
-      return p==='Joziener'?'cb_j_mon_monday':'cb_r_mon_monday';
-    }
-    if(day===6)return monFri?'f':'d';
-    return monFri?(p==='Joziener'?'cb_j_mon':'cb_r_mon'):(p==='Joziener'?'cb_j_tue':'cb_r_tue');
-  }
-  return early?(day===6?'f':x.a):(day===1?'f':day===6?'d':x.b)}
-function coverageMessage(){let msg='';if(!holiday(selected)&&utc(selected)>=utc(launch)){let day=selected.getDay();if(team==='Recepção Arinos'&&day===1)msg='Segunda: escritório aberto das 08h às 11h e das 12h às 17h24.';if(team==='Recepção Cabeceiras'&&day===1)msg='Segunda: expediente das 07h36 às 11h e das 13h às 18h. Elen cobre o almoço das 11h às 13h.';if(team==='Recepção Buritis'&&day===1)msg='Segunda: expediente das 07h36 às 11h e das 13h às 18h. Ana cobre integralmente o almoço das 11h às 13h.';if(team==='Agenda'&&day===1)msg='Segunda: somente uma colaboradora em expediente, das 07h30 às 11h e das 12h30 às 17h24. Sem cobertura interna das 11h às 12h30.';if(team==='Conferência'&&day===1)msg='Segunda: somente uma colaboradora em expediente, das 07h36 às 11h e das 13h às 18h. Sem cobertura interna das 11h às 13h.';if(team==='Cobrança'&&day===3&&code('Elen',selected)==='f')msg='Iara trabalha sozinha; intervalo sem cobertura interna das 13h às 15h.';if(team==='Cobrança'&&day===1)msg=code('Iara',selected)==='f'?'Elen atende Cobrança e apoia Cabeceiras das 11h às 13h simultaneamente. Cobrança sem atendimento no intervalo das 13h às 15h.':'Elen atende Cobrança e apoia Cabeceiras das 11h às 13h simultaneamente. Cobrança sem cobertura interna das 13h às 14h, quando os intervalos coincidem. Iara permanece em intervalo até as 15h.';if(team==='Cobrança'&&day>=2&&day<=5&&code('Iara',selected)==='c'&&code('Elen',selected)==='e')msg='Intervalos coincidem das 13h às 14h; Cobrança sem cobertura interna nesse período.';}if(team==='Call Center'&&!holiday(selected)&&selected.getDay()===1&&utc(selected)>=utc(launch))msg='Ana trabalha das 07h às 10h30 e das 11h às 14h42 e apoia a recepção de Buritis das 11h às 13h.';return msg;}
-
 const el=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const months=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
-const isDuty=k=>/^(?:cs|cd|hp)\d/.test(k);
-let individual=false, ready=false;
-function chosen(){return el('wsPerson').value;}
-function scope(){return chosen()?[chosen()]:scopePeople();}
-function localToday(){const now=new Date();return new Date(now.getFullYear(),now.getMonth(),now.getDate());}
-function resetDate(){selected=localToday();if(utc(selected)<utc(launch))selected=new Date(launch);view=new Date(selected.getFullYear(),selected.getMonth(),1);}
-function refreshPeople(keep=''){const ps=scopePeople();el('wsPerson').innerHTML=(individual?'':'<option value="">Todos os funcionários da equipe</option>')+ps.map(p=>'<option value="'+esc(p)+'">'+esc(p)+'</option>').join('');if(keep&&ps.includes(keep))el('wsPerson').value=keep;else if(individual)el('wsPerson').value=ps[0];}
-function setMode(value,person=''){individual=value;el('wsTeamMode').setAttribute('aria-pressed',String(!value));el('wsPersonMode').setAttribute('aria-pressed',String(value));el('wsModeNote').hidden=!value;el('wsShowOff').parentElement.hidden=value;refreshPeople(person||chosen());if(!value&&!person)el('wsPerson').value='';render();}
-function changeMonth(y,m){if(!Number.isInteger(y)||!Number.isInteger(m)||y<2026||y>9999)return;if(y===2026&&m<11)m=11;view=new Date(y,m,1);selected=utc(view)<utc(launch)?new Date(launch):new Date(view);render();}
-function moveMonth(delta){const date=new Date(view.getFullYear(),view.getMonth()+delta,1);if(utc(date)<utc(new Date(2026,11,1)))return;changeMonth(date.getFullYear(),date.getMonth());}
-function status(k){return k==='n'?'Sem escala':k==='f'?'Folga':isDuty(k)?shifts[k][3]:'Expediente';}
+let profiles=[], employees=[], rows=[], view=new Date(),selected=new Date(),individual=false,seq=0;
+const admin=()=>currentRole()==='admin';
+const userId=()=>authSession?.user?.id||null;
+const same=(token,uid)=>token===seq&&uid&&uid===userId();
+const key=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+const start=new Date(2026,11,1);
+const option=(v,t,dis=false)=>'<option value="'+esc(v)+'"'+(dis?' disabled':'')+'>'+esc(t)+'</option>';
+const isOff=r=>r?.situacao==='Folga';
+const isDuty=r=>String(r?.situacao||'').startsWith('Plantão');
+const isWork=r=>r&&!['Folga','Sem escala'].includes(r.situacao);
+function clearData(){
+  profiles=[];employees=[];rows=[];seq++;
+  ['wsTeam','wsPerson','wsLinkProfile','wsLinkEmployee','wsGrid','wsDetails','wsCounts','wsNotices'].forEach(id=>{const node=el(id);if(node)node.innerHTML='';});
+  ['wsPeriod','wsCalendarTitle','wsDetailTitle','wsLinkMessage','wsLinkCount'].forEach(id=>{const node=el(id);if(node)node.textContent='';});
+  el('wsContent').hidden=true;el('wsAdminPanel').hidden=true;el('wsMessage').hidden=true;
+}
+function reset(){clearData();}
+function message(text){el('wsMessage').hidden=!text;el('wsMessage').textContent=text||'';}
+function pickToday(){let d=new Date();d=new Date(d.getFullYear(),d.getMonth(),d.getDate());if(d<start)d=new Date(2026,11,13);selected=d;view=new Date(d.getFullYear(),d.getMonth(),1);}
+function visibleProfiles(){
+ if(!admin())return profiles.slice(0,1);
+ const team=el('wsTeam').value, person=el('wsPerson').value;
+ return profiles.filter(p=>(!team||p.equipe===team)&&(!person||p.id===person));
+}
+function refreshPeople(keep=''){
+ const team=el('wsTeam').value,ps=profiles.filter(p=>p.equipe===team);
+ el('wsPerson').innerHTML=(individual?'':option('','Todos os funcionários da equipe'))+ps.map(p=>option(p.id,p.nome)).join('');
+ if(ps.some(p=>p.id===keep))el('wsPerson').value=keep;
+ else el('wsPerson').value=individual?(ps[0]?.id||''):'';
+}
+function fillFilters(){
+ const teams=[...new Set(profiles.map(p=>p.equipe))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+ el('wsTeam').innerHTML=teams.map(t=>option(t,t)).join('');if(teams.length)el('wsTeam').value=teams[0];
+ el('wsMonth').innerHTML=months.map((m,i)=>option(i,m)).join('');
+ el('wsTeam').parentElement.hidden=!admin();
+ el('wsPerson').parentElement.hidden=!admin();
+ el('wsModeTabs').hidden=!admin();
+ el('wsShowOff').parentElement.hidden=!admin();
+ el('wsModeNote').hidden=true;
+ el('wsTeamMode').setAttribute('aria-pressed','true');
+ el('wsPersonMode').setAttribute('aria-pressed','false');
+ individual=false;
+ if(admin())refreshPeople();
+}
+function setMode(value,person=''){
+ if(!admin())return;
+ const old=person||el('wsPerson').value;
+ individual=value;
+ el('wsTeamMode').setAttribute('aria-pressed',String(!value));el('wsPersonMode').setAttribute('aria-pressed',String(value));
+ el('wsModeNote').hidden=!value;el('wsShowOff').parentElement.hidden=value;
+ refreshPeople(value?old:'');loadMonth();
+}
+function selectedProfile(){return profiles.find(p=>p.id===el('wsLinkProfile').value);}
+function refreshLinkEmployee(){
+ const p=selectedProfile();
+ const linked=new Set(profiles.filter(x=>x.id!==p?.id&&x.funcionario_id).map(x=>String(x.funcionario_id)));
+ let opts=[option('','Sem vínculo')];
+ for(const e of employees){
+   const id=String(e.id);
+   const label=[e.nome,[e.setor,e.cidade].filter(Boolean).join(' / '),e.auth_user_id?'Com login':'Sem login',linked.has(id)?'Já vinculado':''].filter(Boolean).join(' · ');
+   opts.push(option(id,label,linked.has(id)));
+ }
+ if(p?.funcionario_id&&!employees.some(e=>String(e.id)===String(p.funcionario_id)))opts.push(option(p.funcionario_id,'Cadastro vinculado (inativo ou indisponível)'));
+ el('wsLinkEmployee').innerHTML=opts.join('');
+ el('wsLinkEmployee').value=p?.funcionario_id||'';
+ el('wsLinkSave').disabled=!p;
+ const emp=employees.find(e=>String(e.id)===String(p?.funcionario_id));
+ el('wsLinkMessage').textContent=!p?'':!p.funcionario_id?'Ainda sem vínculo.':emp?.auth_user_id?'Vinculado a '+emp.nome+' — conta de acesso cadastrada.':emp?'Vinculado a '+emp.nome+' — cadastre ou vincule o login na aba Funcionários.':'Cadastro vinculado inativo ou indisponível.';
+}
+function fillLink(keep=''){
+ if(!admin())return;
+ el('wsLinkProfile').innerHTML=profiles.map(p=>option(p.id,p.equipe+' · '+p.nome+(p.funcionario_id?' ✓':''))).join('');
+ if(profiles.some(p=>p.id===keep))el('wsLinkProfile').value=keep;
+ el('wsLinkCount').textContent=profiles.filter(p=>p.funcionario_id).length+' de '+profiles.length+' escalas vinculadas';
+ refreshLinkEmployee();
+}
+async function saveLink(){
+ if(!admin()||!userId())return;
+ const p=selectedProfile();if(!p)return;
+ const target=el('wsLinkEmployee').value||null;
+ if((p.funcionario_id||null)===target){el('wsLinkMessage').textContent='O vínculo não foi alterado.';return;}
+ const employee=employees.find(e=>String(e.id)===String(target));
+ if(target&&!employee){el('wsLinkMessage').textContent='Escolha um funcionário ativo.';return;}
+ if(!confirm(target?'Vincular a escala de '+p.nome+' a '+employee.nome+'? Confira se corresponde à pessoa certa.':'Remover o vínculo da escala de '+p.nome+'?'))return;
+ const uid=userId();el('wsLinkSave').disabled=true;el('wsLinkMessage').textContent='Salvando…';
+ try{
+   const result=await sb('conex_escala_perfis?id=eq.'+encodeURIComponent(p.id),{method:'PATCH',headers:{'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify({funcionario_id:target})});
+   if(uid!==userId())return;
+   if(!Array.isArray(result)||result.length!==1||String(result[0].funcionario_id||'')!==String(target||''))throw Error('not saved');
+   Object.assign(p,result[0]);fillLink(p.id);el('wsLinkMessage').textContent=target?'Vínculo salvo. '+(employee.auth_user_id?'O funcionário já pode testar Minha Escala.':'Vincule o login desse funcionário antes de testar.'):'Vínculo removido.';
+ }catch(err){if(uid===userId())el('wsLinkMessage').textContent='Não foi possível salvar. Confira as permissões e se o cadastro já está vinculado a outra escala.';}
+ finally{if(uid===userId())el('wsLinkSave').disabled=false;}
+}
+function changeMonth(y,m){
+ if(!Number.isInteger(y)||!Number.isInteger(m)||y<2026||y>9999)return;
+ if(y===2026&&m<11)m=11;
+ view=new Date(y,m,1);selected=new Date(view);loadMonth();
+}
+function moveMonth(delta){
+ const d=new Date(view.getFullYear(),view.getMonth()+delta,1);
+ if(d>=start&&d.getFullYear()<=9999)changeMonth(d.getFullYear(),d.getMonth());
+}
+function updatePeriod(){
+ const ps=visibleProfiles(),y=view.getFullYear(),m=view.getMonth();
+ el('wsMonth').value=String(m);el('wsYear').value=y;
+ Array.from(el('wsMonth').options).forEach(o=>{o.disabled=y===2026&&Number(o.value)<11;});
+ el('wsPrev').disabled=y===2026&&m===11;el('wsNext').disabled=y===9999&&m===11;
+ el('wsCalendarTitle').textContent=ps.length===1?(admin()?'Calendário de '+ps[0].nome:'Minha escala · '+ps[0].nome):'Calendário · '+(el('wsTeam').value||'Equipe');
+ el('wsPeriod').textContent=months[m]+' de '+y+(ps.length===1?' · '+ps[0].equipe:' · '+ps.length+' colaboradores');
+}
+async function loadMonth(){
+ const uid=userId(),token=++seq,ps=visibleProfiles();if(!uid)return;
+ updatePeriod();rows=[];el('wsGrid').innerHTML='<div class="ws-nd" style="grid-column:1/-1;padding:16px">Carregando escala…</div>';el('wsDetails').innerHTML='';el('wsCounts').innerHTML='';el('wsNotices').innerHTML='';
+ const first=key(view),last=key(new Date(view.getFullYear(),view.getMonth()+1,0));
+ if(!ps.length){render();return;}
+ try{
+   const ids=ps.map(p=>p.id);
+   // A RLS do Supabase é a autorização efetiva; os filtros apenas determinam o período e a seleção da tela.
+   if(ids.some(id=>!/^[a-z0-9-]+$/.test(id)))throw Error('ID inválido');
+   const data=await sb('conex_escala_dias?select=perfil_id,dia,periodo1,periodo2,jornada,situacao,feriado&perfil_id=in.('+ids.join(',')+')&dia=gte.'+first+'&dia=lte.'+last+'&order=dia.asc&limit=1000');
+   if(!same(token,uid))return;
+   if(!Array.isArray(data))throw Error('Dados inválidos');
+   rows=data.filter(r=>ids.includes(r.perfil_id)&&r.dia>=first&&r.dia<=last);render();
+ }catch(err){
+   if(!same(token,uid))return;
+   el('wsGrid').innerHTML='<div class="ws-notice" style="grid-column:1/-1;margin:12px">Não foi possível carregar a escala. Atualize a consulta ou tente novamente.</div>';
+ }
+}
 function details(){
-  const ps=scope(), list=ps.map(p=>({p,k:code(p,selected)})), num=list.filter(x=>!['f','n'].includes(x.k)).length, off=list.filter(x=>x.k==='f').length;
-  el('wsDetailTitle').textContent=selected.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-  el('wsCounts').innerHTML='<span><b>'+num+'</b> em trabalho</span><span><b>'+off+'</b> de folga</span>';
-  let notices=[];
-  if(utc(selected)<utc(launch))notices.push('Não há escala cadastrada para esta data. A consulta começa em 13/12/2026.');
-  else if(holiday(selected))notices.push('Feriado — '+holiday(selected)+(duty(selected).length?' · Plantão exclusivo do Call Center: '+duty(selected).join(' e ')+' (07h00–14h42, intervalos alternados). Demais colaboradores de folga.':' · Todos de folga.'));
-  else{
-    if(selected.getDay()===1&&team==='Comercial')notices.push('Segunda: almoço do vendedor das 11h às 12h30. Bruno em expediente nesse intervalo.');
-    if(selected.getDay()===6)notices.push(team==='Call Center'?'Plantão até 18h00.':'Expediente até 12h00. Folga à tarde.');
-    const msg=coverageMessage();if(msg)notices.push(msg);
-  }
-  el('wsNotices').innerHTML=notices.map(n=>'<div class="ws-notice">'+esc(n)+'</div>').join('');
-  el('wsDetails').innerHTML=list.map(({p,k})=>{const s=shifts[k];return '<tr><td><button type="button" class="ws-personlink" data-ws-person="'+esc(p)+'">'+esc(p)+'</button><small>'+esc(roles[p])+'</small></td><td>'+esc(s[0])+'</td><td>'+esc(s[1])+'</td><td><b>'+esc(s[2])+'</b></td><td><span class="'+(['f','n'].includes(k)?'ws-offtext':'ws-statuswork')+'">'+esc(status(k))+'</span></td></tr>';}).join('');
+ const ps=visibleProfiles(),dayRows=rows.filter(r=>r.dia===key(selected));
+ el('wsDetailTitle').textContent=selected.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+ const active=dayRows.filter(isWork).length,off=dayRows.filter(isOff).length;
+ el('wsCounts').innerHTML='<span><b>'+active+'</b> em trabalho</span><span><b>'+off+'</b> de folga</span>';
+ const h=dayRows.find(r=>r.feriado)?.feriado;
+ el('wsNotices').innerHTML=h?'<div class="ws-notice">Feriado — '+esc(h)+'</div>':!dayRows.length?'<div class="ws-notice">Não há escala publicada para esta data.</div>':'';
+ el('wsDetails').innerHTML=ps.map(p=>{
+   const r=dayRows.find(x=>x.perfil_id===p.id);
+   const name=admin()?'<button type="button" class="ws-personlink" data-ws-person="'+esc(p.id)+'">'+esc(p.nome)+'</button>':'<b>'+esc(p.nome)+'</b>';
+   return '<tr><td>'+name+'<small>'+esc(p.cargo)+'</small></td><td>'+esc(r?.periodo1||'—')+'</td><td>'+esc(r?.periodo2||'—')+'</td><td><b>'+esc(r?.jornada||'—')+'</b></td><td><span class="'+(isWork(r)?'ws-statuswork':'ws-offtext')+'">'+esc(r?.situacao||'Sem escala')+'</span></td></tr>';
+ }).join('');
 }
 function render(){
-  if(!canPreviewWorkSchedules())return;
-  const y=view.getFullYear(),m=view.getMonth(),ps=scope(),person=chosen();
-  el('wsMonth').value=String(m);el('wsYear').value=y;
-  Array.from(el('wsMonth').options).forEach(o=>{o.disabled=y===2026&&Number(o.value)<11;});
-  el('wsPrev').disabled=y===2026&&m===11;el('wsNext').disabled=y===9999&&m===11;
-  el('wsCalendarTitle').textContent=person?'Calendário de '+person:'Calendário · '+(team||'Todas as equipes');
-  el('wsPeriod').textContent=months[m]+' de '+y+(person?' · '+roles[person]:' · '+ps.length+' colaboradores');
-  const grid=el('wsGrid');let html=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map(x=>'<div class="ws-weekday">'+x+'</div>').join('');
-  let start=new Date(y,m,1).getDay(),count=new Date(y,m+1,0).getDate(),today=localToday();
-  for(let i=0;i<Math.ceil((start+count)/7)*7;i++){
-    let n=i-start+1;if(n<1||n>count){html+='<div class="ws-day ws-empty" aria-hidden="true"></div>';continue;}
-    const d=new Date(y,m,n),before=utc(d)<utc(launch),h=holiday(d),active=ps.filter(p=>!['f','n'].includes(code(p,d))).length,sel=utc(d)===utc(selected);
-    const flags=(d.getDay()===0||d.getDay()===6?' ws-weekend':'')+(sel?' ws-selected':'')+(utc(d)===utc(today)?' ws-current':'')+(h?' ws-holiday':'');
-    html+='<button class="ws-day'+flags+'" type="button" data-ws-day="'+n+'" aria-pressed="'+sel+'" aria-label="'+esc(d.toLocaleDateString('pt-BR')+(h?' · '+h:''))+'"><span class="ws-num"><b>'+n+'</b>'+(!person&&!before?'<small class="ws-count">'+active+' ativos</small>':'')+'</span>';
-    if(before)html+='<span class="ws-nd">Sem escala</span>';
-    else{
-      if(h)html+='<span class="ws-holidayname">'+esc(h)+'</span>';
-      for(const p of ps){let k=code(p,d),s=shifts[k];if(k==='f'&&!h&&!el('wsShowOff').checked&&!person)continue;
-        html+='<span class="ws-tag'+(k==='f'?' ws-off':isDuty(k)?' ws-duty':'')+'">'+(!person?'<strong>'+esc(p)+'</strong>':'')+(k==='f'?'Folga':isDuty(k)?'<strong>'+esc(s[3])+'</strong>'+esc(s[0])+'<br>'+esc(s[1]):esc(s[0])+(k==='d'?'':'<br>'+esc(s[1])))+'</span>';
+ if(!userId())return;
+ updatePeriod();
+ const y=view.getFullYear(),m=view.getMonth(),ps=visibleProfiles(),person=ps.length===1,grid=el('wsGrid');
+ let html=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map(x=>'<div class="ws-weekday">'+x+'</div>').join('');
+ const lead=new Date(y,m,1).getDay(),count=new Date(y,m+1,0).getDate(),today=key(new Date());
+ const lookup=new Map(rows.map(r=>[r.perfil_id+'|'+r.dia,r]));
+ for(let i=0;i<Math.ceil((lead+count)/7)*7;i++){
+   let n=i-lead+1;if(n<1||n>count){html+='<div class="ws-day ws-empty" aria-hidden="true"></div>';continue;}
+   const d=new Date(y,m,n),date=key(d),sel=date===key(selected);
+   const dayRows=ps.map(p=>({p,r:lookup.get(p.id+'|'+date)})),h=dayRows.find(x=>x.r?.feriado)?.r.feriado,active=dayRows.filter(x=>isWork(x.r)).length;
+   const flags=([0,6].includes(d.getDay())?' ws-weekend':'')+(sel?' ws-selected':'')+(date===today?' ws-current':'')+(h?' ws-holiday':'');
+   html+='<button type="button" class="ws-day'+flags+'" data-ws-day="'+n+'" aria-pressed="'+sel+'" aria-label="'+esc(d.toLocaleDateString('pt-BR')+(h?' · '+h:''))+'"><span class="ws-num"><b>'+n+'</b>'+(!person?'<small class="ws-count">'+active+' ativos</small>':'')+'</span>';
+   if(h)html+='<span class="ws-holidayname">'+esc(h)+'</span>';
+   if(!dayRows.some(x=>x.r))html+='<span class="ws-nd">Sem escala</span>';
+   for(const {p,r} of dayRows){
+     if(!r)continue;
+     if(!person&&isOff(r)&&!h&&!el('wsShowOff').checked)continue;
+     html+='<span class="ws-tag'+(isOff(r)?' ws-off':isDuty(r)?' ws-duty':'')+'">'+(!person?'<strong>'+esc(p.nome)+'</strong>':'')+(isOff(r)?'Folga':(isDuty(r)?'<strong>'+esc(r.situacao)+'</strong>':'')+esc(r.periodo1)+(r.periodo2==='Folga à tarde'?'':'<br>'+esc(r.periodo2)))+'</span>';
+   }
+   html+='</button>';
+ }
+ grid.innerHTML=html;details();
+}
+function bind(){
+ el('wsTeam').onchange=()=>{refreshPeople();loadMonth();};el('wsPerson').onchange=loadMonth;
+ el('wsTeamMode').onclick=()=>setMode(false);el('wsPersonMode').onclick=()=>setMode(true);
+ el('wsMonth').onchange=()=>changeMonth(view.getFullYear(),Number(el('wsMonth').value));
+ el('wsYear').onchange=()=>{const y=Number(el('wsYear').value);if(Number.isInteger(y)&&y>=2026&&y<=9999)changeMonth(y,view.getMonth());else el('wsYear').value=view.getFullYear();};
+ el('wsPrev').onclick=()=>moveMonth(-1);el('wsNext').onclick=()=>moveMonth(1);
+ el('wsToday').onclick=()=>{pickToday();loadMonth();};
+ el('wsShowOff').onchange=render;
+ el('wsGrid').onclick=e=>{const b=e.target.closest('[data-ws-day]');if(b){selected=new Date(view.getFullYear(),view.getMonth(),Number(b.dataset.wsDay));render();el('wsGrid').querySelector('[data-ws-day="'+b.dataset.wsDay+'"]')?.focus({preventScroll:true});}};
+ el('wsDetails').onclick=e=>{const b=e.target.closest('[data-ws-person]');if(b&&admin())setMode(true,b.dataset.wsPerson);};
+ el('wsLinkProfile').onchange=refreshLinkEmployee;el('wsLinkSave').onclick=saveLink;el('wsRetry').onclick=open;
+}
+async function open(){
+ if(!userId())return;
+ clearData();const token=seq,uid=userId(),isAdmin=admin();
+ hideViews();el('workSchedulesTestView').style.display='block';setActiveNav('workSchedulesTestNav');
+ el('wsHeading').textContent=isAdmin?'Escalas de Trabalho':'Minha Escala';
+ el('wsSubtitle').textContent=isAdmin?'Consulte as escalas e vincule os cadastros dos funcionários.':'Consulte seus horários, folgas e plantões.';
+ el('wsRole').textContent=isAdmin?'Administrador':'Somente leitura';
+ bind();message('Carregando sua consulta…');
+ try{
+   const data=await sb('conex_escala_perfis?select=id,nome,equipe,cargo,funcionario_id&order=equipe.asc,nome.asc');
+   if(!same(token,uid))return;
+   if(!Array.isArray(data))throw Error('Dados inválidos');
+   // Não selecionar perfis de outros usuários no modo funcionário.
+   if(!isAdmin&&data.length>1){message('Seu cadastro está com mais de uma escala disponível. Solicite a revisão do vínculo ao administrador.');return;}
+   profiles=data;
+   if(!profiles.length){message(isAdmin?'Nenhuma escala foi importada. Execute o SQL de ativação no projeto Gestão Conex.':'Sua escala ainda não está vinculada. Solicite ao administrador o vínculo com seu cadastro.');return;}
+   el('wsContent').hidden=false;message('');pickToday();fillFilters();
+   if(isAdmin){
+      el('wsAdminPanel').hidden=false;
+      try{
+        const dataEmployees=await sb('equipe?select=id,nome,setor,cidade,auth_user_id,ativo&ativo=eq.true&order=nome.asc');
+        if(!same(token,uid))return;
+        employees=Array.isArray(dataEmployees)?dataEmployees:[];
+        fillLink();
+      }catch(e){
+        if(!same(token,uid))return;el('wsLinkMessage').textContent='Não foi possível consultar os cadastros.';el('wsLinkSave').disabled=true;
       }
-    }
-    html+='</button>';
-  }
-  grid.innerHTML=html;details();
+   }
+   await loadMonth();
+ }catch(err){
+   if(!same(token,uid))return;
+   message(isAdmin?'A consulta de escalas não está disponível. Confirme se o SQL foi executado no Supabase do Gestão Conex e tente novamente.':'A consulta de escalas está indisponível. Fale com o administrador.');
+ }
 }
-function open(){
-  if(!canPreviewWorkSchedules())return;
-  hideViews();el('workSchedulesTestView').style.display='block';setActiveNav('workSchedulesTestNav');
-  if(!ready){
-    el('wsTeam').innerHTML=Object.keys(teams).map(t=>'<option>'+esc(t)+'</option>').join('');el('wsTeam').value=team;
-    el('wsMonth').innerHTML=months.map((m,i)=>'<option value="'+i+'">'+m+'</option>').join('');
-    resetDate();refreshPeople();
-    el('wsTeam').onchange=()=>{team=el('wsTeam').value;refreshPeople();render();};
-    el('wsPerson').onchange=render;
-    el('wsTeamMode').onclick=()=>setMode(false);
-    el('wsPersonMode').onclick=()=>setMode(true);
-    el('wsMonth').onchange=()=>changeMonth(view.getFullYear(),Number(el('wsMonth').value));
-    el('wsYear').onchange=()=>{const y=Number(el('wsYear').value);if(Number.isInteger(y)&&y>=2026&&y<=9999)changeMonth(y,view.getMonth());else el('wsYear').value=view.getFullYear();};
-    el('wsPrev').onclick=()=>moveMonth(-1);el('wsNext').onclick=()=>moveMonth(1);
-    el('wsToday').onclick=()=>{resetDate();render();};
-    el('wsShowOff').onchange=render;
-    el('wsGrid').onclick=e=>{const button=e.target.closest('[data-ws-day]');if(button){let n=Number(button.dataset.wsDay);selected=new Date(view.getFullYear(),view.getMonth(),n);render();el('wsGrid').querySelector('[data-ws-day="'+n+'"]').focus({preventScroll:true});}};
-    el('wsDetails').onclick=e=>{const item=e.target.closest('[data-ws-person]');if(item)setMode(true,item.dataset.wsPerson);};
-    ready=true;
-  }
-  render();
-}
-return {open};
+return {open,reset};
 
 })();
 document.getElementById('workSchedulesTestNav').onclick=()=>workSchedulesTest.open();
