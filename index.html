@@ -727,7 +727,8 @@ body.sidebar-collapsed .brand .logo-mark{display:block}
     <div id="wsHolidayItems"></div>
     <form id="wsHolidayForm" hidden>
       <div class="ws-extra-fields"><label class="ws-field">Nome do feriado<input id="wsHolidayName" maxlength="80" required placeholder="Ex.: Aniversário da cidade"></label><label class="ws-field">Cidade<select id="wsHolidayCity"><option value="">Todas as cidades</option></select></label></div>
-      <div class="ws-extra-buttons"><button type="button" class="btn secondary" id="wsHolidayCancel">Cancelar</button><button type="submit" class="btn primary" id="wsHolidaySave">Salvar feriado</button></div>
+      <p class="ws-sub">O expediente normal será substituído por folga nas escalas abrangidas pelo feriado. Plantões já registrados ou previstos na jornada serão mantidos.</p>
+      <div class="ws-extra-buttons"><button type="button" class="btn secondary" id="wsHolidayCancel">Cancelar</button><button type="submit" class="btn primary" id="wsHolidaySave">Salvar feriado e aplicar folgas</button></div>
     </form>
   </div>
   <div class="box ws-panel ws-extra" id="wsOtherRequestsPanel" hidden>
@@ -3825,6 +3826,18 @@ const approvedStatus=['Férias','Folga do Plantão','Aprovada'];
 const eventOn=(e,date)=>e.data_inicial<=date&&e.data_final>=date;
 const dayRequests=(id,date)=>calendarEvents.filter(e=>e.tipo==='solicitacao'&&e.perfil_id===id&&eventOn(e,date)&&activeRequestStatus.includes(e.status));
 const actualAbsence=(reqs)=>approvedStatus.map(status=>reqs.find(r=>r.status===status)).find(Boolean);
+// Regra efetiva por perfil: feriados cadastrados suspendem o expediente normal,
+// sem regravar a escala. Plantões da jornada e plantões registrados são preservados.
+function effectiveDay(p,r,date,duties,reqs){
+ const absence=actualAbsence(reqs);
+ const holiday=calendarEvents.some(e=>e.tipo==='feriado'&&e.perfil_id===p.id&&eventOn(e,date));
+ const holidayNoExpediente=holiday&&!isDuty(r)&&!absence;
+ const holidayOnCall=holidayNoExpediente&&duties.length>0;
+ const holidayOff=holidayNoExpediente&&!holidayOnCall;
+ const active=!absence&&(holidayOnCall||(!holidayNoExpediente&&isWork(r)));
+ const off=Boolean(absence||holidayOff||(!holidayNoExpediente&&isOff(r)));
+ return {absence,holiday,holidayNoExpediente,holidayOnCall,holidayOff,active,off};
+}
 const eventLabel=status=>({'Aprovada':'Folga aprovada','Pendente':'Solicitação pendente','Férias':'Férias','Folga do Plantão':'Folga do plantão'})[status]||status;
 const eventClass=status=>({'Aprovada':'ws-event-approved','Pendente':'ws-event-pending','Férias':'ws-event-vacation','Folga do Plantão':'ws-event-plantao-off'})[status]||'ws-event-approved';
 const eventBadge=(status,prefix='')=>'<span class="ws-event '+eventClass(status)+'">'+esc(prefix+eventLabel(status))+'</span>';
@@ -4111,7 +4124,7 @@ async function saveHoliday(e){
  btn.disabled=true;
  try{
    await sb('feriados',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({data,nome,cidade})});
-   if(uid!==userId())return;showToast('Feriado cadastrado!');await loadMonth();
+   if(uid!==userId())return;showToast('Feriado cadastrado. Folgas aplicadas às escalas abrangidas!');await loadMonth();
  }catch(err){showToast('Não foi possível cadastrar o feriado. Confira se já existe neste dia.')}
  finally{btn.disabled=false}
 }
@@ -4121,7 +4134,7 @@ async function holidayAction(e){
  const h=legacyHolidays.find(x=>String(x.id)===id);
  if(!h)return;
  if(button.dataset.wsHolidayDuty){if(!canAccess('plantoes'))return;openPlantao();el('plantaoStart').value=h.data;el('plantaoEnd').value=h.data;el('plantaoObs').value='Plantão de feriado: '+h.nome;if(h.cidade){el('plantaoCity').value=h.cidade;fillPlantaoEmployees();}return;}
- if(!admin()||!confirm('Remover o feriado "'+h.nome+'" de '+dateLabel(h.data)+'? Os horários originais e os plantões não serão apagados.'))return;
+ if(!admin()||!confirm('Remover o feriado "'+h.nome+'" de '+dateLabel(h.data)+'? As jornadas normais voltarão a aparecer, salvo outras folgas, feriados ou férias. Os plantões serão preservados.'))return;
  try{await sbDelete('feriados?id=eq.'+encodeURIComponent(id));showToast('Feriado removido.');await loadMonth()}catch(err){showToast(deleteErrorMsg(err,'o feriado'))}
 }
 function startNote(note=null){
@@ -4158,21 +4171,23 @@ function details(){
  el('wsEditCol').hidden=!admin();
  const ps=visibleProfiles(),date=key(selected),dayRows=rows.filter(r=>r.dia===date);
  el('wsDetailTitle').textContent=selected.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
- const active=ps.filter(p=>isWork(dayRows.find(r=>r.perfil_id===p.id))&&!actualAbsence(dayRequests(p.id,date))).length;
- const off=ps.filter(p=>isOff(dayRows.find(r=>r.perfil_id===p.id))||actualAbsence(dayRequests(p.id,date))).length;
+ const states=ps.map(p=>effectiveDay(p,dayRows.find(r=>r.perfil_id===p.id),date,daysDuty(p.id,date),dayRequests(p.id,date)));
+ const active=states.filter(x=>x.active).length;
+ const off=states.filter(x=>x.off).length;
  const registered=ps.filter(p=>daysDuty(p.id,date).length).length;
  el('wsCounts').innerHTML='<span><b>'+active+'</b> em trabalho</span><span><b>'+off+'</b> de folga</span>'+(registered?'<span><b>'+registered+'</b> de plantão registrado</span>':'');
  const holidays=holidayNames(date,ps,dayRows);
  el('wsNotices').innerHTML=holidays.map(h=>'<div class="ws-notice">'+holidayEmoji(h)+' Feriado — '+esc(h)+'</div>').join('')+(!dayRows.length?'<div class="ws-notice">Não há jornada publicada para esta data.</div>':'');
  el('wsDetails').innerHTML=ps.map(p=>{
-   const r=dayRows.find(x=>x.perfil_id===p.id),reqs=dayRequests(p.id,date),absence=actualAbsence(reqs);
-   const registeredDuties=daysDuty(p.id,date);
+   const r=dayRows.find(x=>x.perfil_id===p.id),reqs=dayRequests(p.id,date);
+   const registeredDuties=daysDuty(p.id,date),state=effectiveDay(p,r,date,registeredDuties,reqs),{absence,holidayOff,holidayOnCall,holidayNoExpediente}=state;
+   const noRegularWork=Boolean(absence||holidayNoExpediente);
    const dutyDetail=registeredDuties.map(d=>'<span class="ws-live-detail">Plantão registrado<small>'+esc(dutyMeta(d))+'</small></span>').join('');
    const name=groupAccess()&&!isPersonal()?'<button type="button" class="ws-personlink" data-ws-person="'+esc(p.id)+'">'+esc(p.nome)+'</button>':'<b>'+esc(p.nome)+'</b>';
-   const baseStatus='<span class="'+(isWork(r)?'ws-statuswork':'ws-offtext')+'">'+esc(r?.situacao||'Sem escala')+'</span>';
-   const prior=absence&&r&&isWork(r)?'<small class="ws-original-period">Jornada prevista: '+esc([r.periodo1,r.periodo2].filter(Boolean).join(' / '))+'</small>':'';
+   const baseStatus='<span class="'+(!holidayNoExpediente&&isWork(r)?'ws-statuswork':'ws-offtext')+'">'+esc(holidayOff?'Folga · feriado':holidayOnCall?'Sem expediente · feriado':r?.situacao||'Sem escala')+'</span>';
+   const prior=noRegularWork&&r&&isWork(r)?'<small class="ws-original-period">Jornada prevista: '+esc([r.periodo1,r.periodo2].filter(Boolean).join(' / '))+'</small>':'';
    const status=(absence?eventBadge(absence.status):baseStatus)+uniqueStatuses(reqs).filter(x=>!absence||x!==absence.status).map(x=>eventBadge(x)).join('');
-   return '<tr><td>'+name+'<small>'+esc(p.cargo)+'</small>'+prior+'</td><td>'+esc(absence?'—':r?.periodo1||'—')+'</td><td>'+esc(absence?'—':r?.periodo2||'—')+'</td><td><b>'+esc(absence?'0h00':r?.jornada||'—')+'</b></td><td>'+status+dutyDetail+'</td>'+(admin()?'<td><button class="action-btn" type="button" data-ws-edit-day="'+esc(p.id)+'">Editar dia</button></td>':'')+'</tr>';
+   return '<tr><td>'+name+'<small>'+esc(p.cargo)+'</small>'+prior+'</td><td>'+esc(noRegularWork?'—':r?.periodo1||'—')+'</td><td>'+esc(noRegularWork?'—':r?.periodo2||'—')+'</td><td><b>'+esc(holidayOnCall?'—':noRegularWork?'0h00':r?.jornada||'—')+'</b></td><td>'+status+dutyDetail+'</td>'+(admin()?'<td><button class="action-btn" type="button" data-ws-edit-day="'+esc(p.id)+'">Editar dia</button></td>':'')+'</tr>';
  }).join('');
  renderExtraPanels(ps,date);
 }
@@ -4186,16 +4201,17 @@ function render(){
  for(let i=0;i<Math.ceil((lead+count)/7)*7;i++){
    let n=i-lead+1;if(n<1||n>count){html+='<div class="ws-day ws-empty" aria-hidden="true"></div>';continue;}
    const d=new Date(y,m,n),date=key(d),sel=date===key(selected);
-   const dayRows=ps.map(p=>({p,r:lookup.get(p.id+'|'+date),duties:daysDuty(p.id,date),reqs:dayRequests(p.id,date)}));
+   const dayRows=ps.map(p=>{const r=lookup.get(p.id+'|'+date),duties=daysDuty(p.id,date),reqs=dayRequests(p.id,date);return {p,r,duties,reqs,state:effectiveDay(p,r,date,duties,reqs)};});
    const holidays=holidayNames(date,ps,dayRows.map(x=>x.r));
-   const active=dayRows.filter(x=>isWork(x.r)&&!actualAbsence(x.reqs)).length;
+   const active=dayRows.filter(x=>x.state.active).length;
    const flags=([0,6].includes(d.getDay())?' ws-weekend':'')+(sel?' ws-selected':'')+(date===today?' ws-current':'')+(holidays.length?' ws-holiday':'')+(dayRows.some(x=>x.duties.length)?' ws-has-live-duty':'');
    html+='<button type="button" class="ws-day'+flags+'" data-ws-day="'+n+'" aria-pressed="'+sel+'" aria-label="'+esc(d.toLocaleDateString('pt-BR')+(holidays.length?' · '+holidays.join(' / '):'')+(dayRows.some(x=>x.duties.length)?' · Plantão registrado':''))+'"><span class="ws-num"><b>'+n+'</b>'+(!person&&ps.length?'<small class="ws-count">'+active+' ativos</small>':'')+'</span>';
    for(const h of holidays)html+='<span class="ws-holidayname"><span aria-hidden="true">'+holidayEmoji(h)+'</span> '+esc(h)+'</span>';
-   if(!dayRows.some(x=>x.r||x.reqs.length||x.duties.length))html+='<span class="ws-nd">Sem escala</span>';
-   for(const {p,r,duties,reqs} of dayRows){
-     const absence=actualAbsence(reqs),prefix=person?'':p.nome+' · ';
-     const showBase=r&&!absence&&!(!person&&isOff(r)&&!holidays.length&&!el('wsShowOff').checked);
+   if(!dayRows.some(x=>x.r||x.reqs.length||x.duties.length||x.state.holiday))html+='<span class="ws-nd">Sem escala</span>';
+   for(const {p,r,duties,reqs,state} of dayRows){
+     const {absence,holidayOff,holidayNoExpediente}=state,prefix=person?'':p.nome+' · ';
+     const showBase=r&&!absence&&!holidayNoExpediente&&!(!person&&isOff(r)&&!holidays.length&&!el('wsShowOff').checked);
+     if(holidayOff)html+='<span class="ws-tag ws-off">'+(!person?'<strong>'+esc(p.nome)+'</strong>':'')+'Folga · feriado</span>'; 
      if(showBase)html+='<span class="ws-tag'+(isOff(r)?' ws-off':isDuty(r)?' ws-duty':'')+'">'+(!person?'<strong>'+esc(p.nome)+'</strong>':'')+(isOff(r)?'Folga':(isDuty(r)?'<strong>'+esc(r.situacao)+'</strong>':'')+esc(r.periodo1)+(r.periodo2==='Folga à tarde'?'':'<br>'+esc(r.periodo2)))+'</span>';
      // A solicitação aprovada continua visível mesmo quando as folgas regulares estão ocultas.
      if(absence)html+=eventBadge(absence.status,prefix);
