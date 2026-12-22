@@ -548,6 +548,7 @@ body.sidebar-collapsed .brand .logo-mark{display:block}
 #workSchedulesTestView .ws-test{background:#fff0d4;color:#805000;border:1px solid #ffcf73;padding:6px 12px;border-radius:9px;font-weight:700;white-space:nowrap}
 #workSchedulesTestView .ws-panel{padding:20px;margin-top:20px}
 #workSchedulesTestView .ws-toolbar{display:grid;grid-template-columns:minmax(160px,1fr) minmax(160px,1fr) minmax(130px,.65fr) 100px auto;gap:12px;align-items:end}
+#workSchedulesTestView .ws-toolbar.ws-has-city{grid-template-columns:minmax(130px,1fr) minmax(125px,.8fr) minmax(160px,1.1fr) minmax(115px,.65fr) 100px auto}
 #workSchedulesTestView .ws-field{display:flex;flex-direction:column;gap:6px;font-weight:700;color:#4c4a40;font-size:15px;min-width:0}
 #workSchedulesTestView .ws-field select,#workSchedulesTestView .ws-field input{min-width:0;width:100%;height:42px;background:#fff;border:1px solid #dcdacb;border-radius:9px;color:#111;padding:8px 12px;font:inherit;font-weight:500}
 #workSchedulesTestView .ws-tabs{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px;border-bottom:1px solid #e6e4d6;padding-bottom:14px}
@@ -634,7 +635,7 @@ body.sidebar-collapsed .brand .logo-mark{display:block}
 #workSchedulesTestView .ws-personlink{background:none;border:0;padding:0;color:#111;font:inherit;font-weight:800;text-decoration:underline;text-decoration-color:#ff9c00;text-underline-offset:3px;cursor:pointer;text-align:left}
 #workSchedulesTestView .ws-offtext{color:#77766b;font-weight:600}
 #workSchedulesTestView .ws-statuswork{background:#fff0d4;color:#754700;font-weight:700;padding:4px 8px;border-radius:6px;white-space:nowrap}
-@media(max-width:1150px){#workSchedulesTestView .ws-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}#workSchedulesTestView .ws-toolbar .ws-today{justify-self:start}}
+@media(max-width:1150px){#workSchedulesTestView .ws-toolbar,#workSchedulesTestView .ws-toolbar.ws-has-city{grid-template-columns:repeat(2,minmax(0,1fr))}#workSchedulesTestView .ws-toolbar .ws-today{justify-self:start}}
 @media(max-width:540px){#workSchedulesTestView .ws-panel{padding:13px}#workSchedulesTestView .ws-toolbar{gap:9px}#workSchedulesTestView header{align-items:flex-start;flex-wrap:wrap}#workSchedulesTestView .ws-grid{min-width:700px}#workSchedulesTestView .ws-day{padding:5px}#workSchedulesTestView .ws-tag{font-size:12px}#workSchedulesTestView .ws-tag strong{font-size:13px}}
 
 </style><style>
@@ -1135,7 +1136,8 @@ body.sidebar-collapsed .profile-account-copy{display:none}
       <button type="button" id="wsPersonMode" aria-pressed="false">Prévia Minha Escala</button>
     </div>
     <div class="ws-toolbar">
-      <label class="ws-field" for="wsTeam">Equipe / setor<select id="wsTeam"></select></label>
+      <label class="ws-field" for="wsTeam">Setor<select id="wsTeam"></select></label>
+      <label class="ws-field" for="wsCity" id="wsCityField" hidden>Cidade<select id="wsCity"></select></label>
       <label class="ws-field" for="wsPerson">Funcionário<select id="wsPerson"></select></label>
       <label class="ws-field" for="wsMonth">Mês<select id="wsMonth"></select></label>
       <label class="ws-field" for="wsYear">Ano<input id="wsYear" type="number" min="2026" max="9999" step="1" inputmode="numeric"></label>
@@ -5198,13 +5200,103 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const months=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 let profiles=[], employees=[], rows=[], dutyRows=[], upcomingDutyRows=[], dutyFailed=false, upcomingFailed=false, view=new Date(),selected=new Date(),individual=false,seq=0;
 let calendarEvents=[],legacyRequests=[],legacyHolidays=[],legacyNotes=[],eventsFailed=false,notesFailed=false,extraRequestsFailed=false,holidayAdminFailed=false,noteEditId=null;
-let ownId=null,ownIds=[],accessLevel='propria',allowedTeams=[],personalMode=false,inactivityAvailable=true,transferAvailable=false,editorUserId=null,creatorUserId=null;
+let ownId=null,ownIds=[],accessLevel='propria',allowedTeams=[],personalMode=false,inactivityAvailable=true,transferAvailable=false,editorUserId=null,creatorUserId=null,catalogTeams=[];
 const admin=()=>currentRole()==='admin';
 const canEditSchedules=()=>!!userId()&&(admin()||(editorUserId===userId()&&accessLevel==='todos'));
 const canCreateSchedules=()=>canEditSchedules()&&(admin()||creatorUserId===userId());
 const canReviewAbsence=()=>admin()||canAccess('solicitacoes');
 const groupAccess=()=>admin()||['setores','todos'].includes(accessLevel);
 const groupProfiles=()=>admin()||accessLevel==='todos'?profiles:accessLevel==='setores'?profiles.filter(p=>allowedTeams.includes(p.equipe)):[];
+// O agrupamento é exclusivamente visual; equipe continua sendo o identificador original das escalas e permissões.
+const teamKey=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,' ');
+const orderNames=(a,b)=>a.localeCompare(b,'pt-BR');
+function splitTeam(raw){
+ const text=String(raw??'').normalize('NFC').trim().replace(/\s+/g,' ');
+ const cityNames=[...new Set(['Arinos','Buritis','Cabeceiras','Urucuia',...cityList()])].sort((a,b)=>b.length-a.length);
+ let base=text,city='';
+ for(const c of cityNames){
+   const candidate=text.slice(0,text.length-c.length).trimEnd();
+   if(candidate&&teamKey(text.slice(-c.length))===teamKey(c)&&/[\s–—\-/·]$/.test(text.slice(0,text.length-c.length))){
+     const prefix=candidate.replace(/[\s–—\-/·]+$/,'').trim();
+     if(prefix){base=prefix;city=c;break;}
+   }
+ }
+ if(['recepcoes','recepcao'].includes(teamKey(base)))base='Recepção';
+ return {key:teamKey(base),label:base,city,cityKey:teamKey(city),raw};
+}
+async function readCatalogTeams(){
+ if(!groupAccess()||(!admin()&&accessLevel!=='todos'))return [];
+ try{
+   const entries=await sb('setores?select=id,nome,ativo&order=nome.asc');
+   if(!Array.isArray(entries))throw Error('Cadastro de setores indisponível');
+   return entries.filter(x=>x.ativo&&typeof x.nome==='string'&&x.nome.trim()).map(x=>x.nome);
+ }catch(err){return [...sectorCache];}
+}
+function rawScheduleTeams(){
+ if(!groupAccess())return [];
+ const names=admin()||accessLevel==='todos'?[...catalogTeams,...groupProfiles().map(p=>p.equipe)]:[...allowedTeams,...groupProfiles().map(p=>p.equipe)];
+ return [...new Set(names.filter(t=>typeof t==='string'&&t.trim()))].sort(orderNames);
+}
+function scheduleGroups(){
+ const grouped=new Map();
+ for(const raw of rawScheduleTeams()){
+   const t=splitTeam(raw);if(!t.key)continue;
+   if(!grouped.has(t.key))grouped.set(t.key,{key:t.key,label:t.label,teams:[],cities:new Map()});
+   const g=grouped.get(t.key);
+   g.teams.push(t);
+   if(t.cityKey&&!g.cities.has(t.cityKey))g.cities.set(t.cityKey,t.city);
+ }
+ return [...grouped.values()].sort((a,b)=>orderNames(a.label,b.label));
+}
+function selectedGroup(){return scheduleGroups().find(g=>g.key===el('wsTeam').value);}
+function selectedGroupProfiles(){
+ const group=el('wsTeam').value,city=el('wsCity').value;
+ return groupProfiles().filter(p=>{
+   const t=splitTeam(p.equipe);
+   return t.key===group&&(!city||(city==='__sem__'?!t.cityKey:t.cityKey===city));
+ });
+}
+function refreshCities(keep=''){
+ const g=selectedGroup(),cities=g?[...g.cities.entries()].sort((a,b)=>orderNames(a[1],b[1])):[];
+ const ps=g?groupProfiles().filter(p=>splitTeam(p.equipe).key===g.key):[];
+ const bare=g&&ps.some(p=>!splitTeam(p.equipe).cityKey);
+ const choices=cities.length?[['','Todas as cidades'],...cities,...(bare?[['__sem__','Sem cidade definida']]:[])]:[['','Todas as cidades']];
+ el('wsCity').innerHTML=choices.map(([id,label])=>option(id,label)).join('');
+ el('wsCity').value=choices.some(([id])=>id===keep)?keep:'';
+ el('wsCityField').hidden=!groupAccess()||isPersonal()||!cities.length;
+ el('wsCityField').parentElement.classList.toggle('ws-has-city',!el('wsCityField').hidden);
+}
+function fillTeamOptions(keepGroup='',keepCity='',keepPerson=''){
+ const groups=scheduleGroups(),team=el('wsTeam');
+ team.innerHTML=groups.length?groups.map(g=>option(g.key,g.label)).join(''):option('','Nenhum setor disponível');
+ team.value=groups.some(g=>g.key===keepGroup)?keepGroup:(groups[0]?.key||'');
+ refreshCities(team.value===keepGroup?keepCity:'');
+ refreshPeople(keepPerson);
+}
+function selectRawTeam(raw,person=''){
+ const t=splitTeam(raw);
+ fillTeamOptions(t.key,t.cityKey||'__sem__',person);
+}
+function selectedTeamLabel(){
+ const g=selectedGroup();if(!g)return 'Equipe';
+ const city=el('wsCity').value;
+ return g.label+(city==='__sem__'?' · Sem cidade definida':city&&g.cities.has(city)?' · '+g.cities.get(city):g.cities.size?' · Todas as cidades':'');
+}
+function calendarPersonName(p){
+ const city=splitTeam(p.equipe).city;
+ return p.nome+(!isPersonal()&&!el('wsCityField').hidden&&!el('wsCity').value&&city?' · '+city:'');
+}
+function selectedRawTeam(){
+ const person=selectedGroupProfiles().find(p=>p.id===el('wsPerson').value);
+ if(person)return person.equipe;
+ const g=selectedGroup();if(!g)return '';
+ const city=el('wsCity').value;
+ if(!city&&g.cities.size)return ''; // Escolher explicitamente a unidade na criação.
+ const matches=t=>city==='__sem__'?!t.cityKey:(!city||t.cityKey===city);
+ const existing=groupProfiles().find(p=>!p.vigencia_fim&&splitTeam(p.equipe).key===g.key&&matches(splitTeam(p.equipe)));
+ return existing?.equipe||g.teams.find(matches)?.raw||'';
+}
+const emptySelectionMessage=()=>isPersonal()?'Sua escala ainda não está vinculada. Solicite ao administrador o vínculo com seu cadastro.':canCreateSchedules()?'Nenhuma escala cadastrada nesta seleção. Use “+ Nova escala” para adicionar.':'Nenhuma escala cadastrada nesta seleção.';
 const ownProfile=()=>profiles.find(p=>ownIds.includes(p.id)&&profileInForce(p,key(new Date())))||profiles.find(p=>p.id===ownId);
 const isPersonal=()=>!admin()&&personalMode;
 const userId=()=>authSession?.user?.id||null;
@@ -5304,7 +5396,14 @@ function otherRequestsOn(date,ps){
  if(!canCalendarRequests())return [];
  const ids=new Set(ps.map(p=>String(profileEmployee(p)||'')).filter(Boolean));
  const inactiveIds=new Set(profiles.filter(p=>profileEmployee(p)&&profileInForce(p,date)&&profileInactiveOn(p,date)).map(p=>String(profileEmployee(p))));
- return legacyRequests.filter(r=>activeRequestStatus.includes(r.status)&&r.data_inicial<=date&&(r.data_final||r.data_inicial)>=date&&!ids.has(String(r.funcionario_id))&&!inactiveIds.has(String(r.funcionario_id)));
+ const g=!ps.length&&!isPersonal()?selectedGroup():null;
+ return legacyRequests.filter(r=>{
+   if(!activeRequestStatus.includes(r.status)||r.data_inicial>date||(r.data_final||r.data_inicial)<date||ids.has(String(r.funcionario_id))||inactiveIds.has(String(r.funcionario_id)))return false;
+   if(!g)return true;
+   const emp=(teamCache||[]).find(e=>String(e.id)===String(r.funcionario_id));
+   const t=splitTeam(emp?.setor||r.equipe?.setor),city=el('wsCity').value,c=t.cityKey||teamKey(emp?.cidade);
+   return t.key===g.key&&(!city||(city==='__sem__'?!c:c===city));
+ });
 }
 async function getCalendarEvents(ps,from,to){
  if(!ps.length)return [];
@@ -5373,8 +5472,8 @@ function dutySummary(ps){
  box.innerHTML=html;
 }
 function clearData(){
-  profiles=[];employees=[];rows=[];dutyRows=[];upcomingDutyRows=[];calendarEvents=[];legacyRequests=[];legacyHolidays=[];legacyNotes=[];eventsFailed=false;notesFailed=false;extraRequestsFailed=false;holidayAdminFailed=false;noteEditId=null;dutyFailed=false;upcomingFailed=false;ownId=null;ownIds=[];accessLevel='propria';allowedTeams=[];personalMode=false;individual=false;inactivityAvailable=true;transferAvailable=false;editorUserId=null;creatorUserId=null;seq++;
-  ['wsTeam','wsPerson','wsLinkProfile','wsLinkEmployee','wsGrid','wsDetails','wsCounts','wsNotices'].forEach(id=>{const node=el(id);if(node)node.innerHTML='';});
+  profiles=[];employees=[];rows=[];dutyRows=[];upcomingDutyRows=[];calendarEvents=[];legacyRequests=[];legacyHolidays=[];legacyNotes=[];eventsFailed=false;notesFailed=false;extraRequestsFailed=false;holidayAdminFailed=false;noteEditId=null;dutyFailed=false;upcomingFailed=false;ownId=null;ownIds=[];accessLevel='propria';allowedTeams=[];personalMode=false;individual=false;inactivityAvailable=true;transferAvailable=false;editorUserId=null;creatorUserId=null;catalogTeams=[];seq++;
+  ['wsTeam','wsCity','wsPerson','wsLinkProfile','wsLinkEmployee','wsGrid','wsDetails','wsCounts','wsNotices'].forEach(id=>{const node=el(id);if(node)node.innerHTML='';});
   ['wsPeriod','wsCalendarTitle','wsDetailTitle','wsLinkMessage','wsLinkCount'].forEach(id=>{const node=el(id);if(node)node.textContent='';});
   el('wsContent').hidden=true;el('wsAdminPanel').hidden=true;el('wsDelegateEdit').hidden=true;el('wsTransferOpen').hidden=true;el('wsDelegateNew').hidden=true;el('wsMessage').hidden=true;el('wsDutySummary').hidden=true;el('wsDutySummary').innerHTML='';el('wsDutyWarning').hidden=true;el('wsDutyWarning').textContent='';el('wsEventsWarning').hidden=true;el('wsInactivityWarning').hidden=true;el('wsInactivityWarning').textContent='';closeDayForms();['wsHolidayPanel','wsOtherRequestsPanel','wsNotesPanel','wsNewRequest','wsAddHoliday'].forEach(id=>el(id).hidden=true);
 }
@@ -5384,18 +5483,19 @@ function pickToday(){let d=new Date();d=new Date(d.getFullYear(),d.getMonth(),d.
 function visibleProfiles(){
  if(isPersonal())return profiles.filter(p=>ownIds.includes(p.id));
  if(!groupAccess())return [];
- const team=el('wsTeam').value,person=el('wsPerson').value;
- return groupProfiles().filter(p=>p.equipe===team&&(!person||p.id===person));
+ const person=el('wsPerson').value;
+ return selectedGroupProfiles().filter(p=>!person||p.id===person);
 }
 function refreshPeople(keep=''){
- const team=el('wsTeam').value,ps=groupProfiles().filter(p=>p.equipe===team);
- el('wsPerson').innerHTML=(admin()&&individual?'':option('','Todos os funcionários da equipe'))+ps.map(p=>option(p.id,profileLabel(p))).join('');
+ const ps=selectedGroupProfiles(),allCities=!el('wsCity').value&&!!selectedGroup()?.cities.size;
+ el('wsPerson').innerHTML=(admin()&&individual&&ps.length?'':option('',ps.length?'Todos os funcionários do setor':'Nenhuma escala cadastrada'))+ps.map(p=>{const city=splitTeam(p.equipe).city;return option(p.id,profileLabel(p)+(allCities&&city?' · '+city:''));}).join('');
  if(ps.some(p=>p.id===keep))el('wsPerson').value=keep;
  else el('wsPerson').value=admin()&&individual?(ps[0]?.id||''):'';
 }
 function applyModeUI(){
  const group=groupAccess()&&!isPersonal();
  el('wsTeam').parentElement.hidden=!group;el('wsPerson').parentElement.hidden=!group;
+ el('wsCityField').hidden=!group||!selectedGroup()?.cities.size;el('wsCityField').parentElement.classList.toggle('ws-has-city',!el('wsCityField').hidden);
  el('wsModeTabs').hidden=!groupAccess();el('wsShowOff').parentElement.hidden=!group||(admin()&&individual);
  el('wsModeNote').hidden=!(admin()&&individual);
  const personSelected=admin()?individual:personalMode;
@@ -5403,14 +5503,11 @@ function applyModeUI(){
  el('wsPersonMode').setAttribute('aria-pressed',String(personSelected));
 }
 function fillFilters(){
- const teams=[...new Set(groupProfiles().map(p=>p.equipe))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
- el('wsTeam').innerHTML=teams.map(t=>option(t,t)).join('');
- if(teams.length)el('wsTeam').value=teams.includes(ownProfile()?.equipe)?ownProfile().equipe:teams[0];
  el('wsMonth').innerHTML=months.map((m,i)=>option(i,m)).join('');
  el('wsTeamMode').textContent=admin()?'Consulta por equipe':'Escalas por Setor';
  el('wsPersonMode').textContent=admin()?'Prévia Minha Escala':'Minha Escala';
  individual=false;personalMode=!admin()&&(!groupAccess()||!!ownProfile());
- if(groupAccess())refreshPeople();applyModeUI();
+ if(groupAccess()){const own=ownProfile();if(own)selectRawTeam(own.equipe);else fillTeamOptions();}applyModeUI();
 }
 function setMode(value,person=''){
  if(!groupAccess())return;
@@ -5478,11 +5575,18 @@ function updatePeriod(){
  el('wsMonth').value=String(m);el('wsYear').value=y;
  Array.from(el('wsMonth').options).forEach(o=>{o.disabled=y===2026&&Number(o.value)<11;});
  el('wsPrev').disabled=y===2026&&m===11;el('wsNext').disabled=y===9999&&m===11;
- el('wsCalendarTitle').textContent=isPersonal()?(ps.length?'Minha escala · '+ps[0].nome:'Minha Escala'):ps.length===1?'Calendário de '+ps[0].nome:'Calendário · '+(el('wsTeam').value||'Equipe');
+ el('wsCalendarTitle').textContent=isPersonal()?(ps.length?'Minha escala · '+ps[0].nome:'Minha Escala'):ps.length===1?'Calendário de '+ps[0].nome:'Calendário · '+selectedTeamLabel();
  const monthDates=Array.from({length:new Date(y,m+1,0).getDate()},(_,i)=>key(new Date(y,m,i+1)));
  const monthCount=new Set(ps.filter(p=>monthDates.some(date=>profileInForce(p,date)&&!profileInactiveOn(p,date))).map(p=>profileEmployee(p)||p.id)).size;
  const monthTeams=[...new Set(ps.filter(p=>monthDates.some(d=>profileInForce(p,d))).map(p=>p.equipe))];
  el('wsPeriod').textContent=months[m]+' de '+y+(isPersonal()?' · '+(monthTeams.join(' / ')||'Sem setor no período'):ps.length===1?' · '+ps[0].equipe+(monthCount?'':' · Sem expediente no período'):' · '+monthCount+' colaboradores');
+}
+async function monthDayRows(ids,first,last){
+ const batches=[];
+ for(let i=0;i<ids.length;i+=25)batches.push(ids.slice(i,i+25));
+ const results=await Promise.all(batches.map(batch=>sb('conex_escala_dias?select=perfil_id,dia,periodo1,periodo2,jornada,situacao,feriado&perfil_id=in.('+batch.join(',')+')&dia=gte.'+first+'&dia=lte.'+last+'&order=dia.asc&limit=1000')));
+ if(results.some(r=>!Array.isArray(r)))throw Error('Dados inválidos');
+ return results.flat();
 }
 async function loadMonth(initial=false){
  const uid=userId(),token=++seq;let ps=visibleProfiles();if(!uid)return;
@@ -5494,23 +5598,22 @@ async function loadMonth(initial=false){
  ['wsHolidayPanel','wsOtherRequestsPanel','wsNotesPanel'].forEach(id=>el(id).hidden=true);
  const first=key(view),last=key(new Date(view.getFullYear(),view.getMonth()+1,0));
  if(!ps.length&&!canCalendarRequests()&&!admin()&&(initial===true||!transferAvailable)){
-   message(isPersonal()?'Sua escala ainda não está vinculada. Solicite ao administrador o vínculo com seu cadastro.':'Não há escalas disponíveis neste setor.');render();return;
+   message(emptySelectionMessage());render();return;
  }
- message(!ps.length?'Não há escala vinculada nesta seleção. As solicitações autorizadas continuam disponíveis.':'');
+ message(!ps.length?emptySelectionMessage():'');
  try{
    if(initial!==true&&transferAvailable){
-     const team=el('wsTeam').value,person=el('wsPerson').value,linked=el('wsLinkProfile').value;
+     const team=el('wsTeam').value,city=el('wsCity').value,person=el('wsPerson').value,linked=el('wsLinkProfile').value;
      const [fresh,mine]=await Promise.all([fetchProfiles(),admin()?Promise.resolve([]):sb('rpc/conex_escala_meus_perfis',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})]);
      if(!same(token,uid))return;
      if(!fresh.transfer||!Array.isArray(mine))throw Error('Não foi possível atualizar a vigência das escalas');
      ownIds=mine;ownId=fresh.data.find(p=>ownIds.includes(p.id)&&!p.vigencia_fim)?.id||ownIds[ownIds.length-1]||null;
      profiles=admin()?fresh.data:fresh.data.filter(p=>ownIds.includes(p.id)||accessLevel==='todos'||(accessLevel==='setores'&&allowedTeams.includes(p.equipe)));
      if(groupAccess()){
-       const teams=[...new Set(groupProfiles().map(p=>p.equipe))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
-       el('wsTeam').innerHTML=teams.map(t=>option(t,t)).join('');el('wsTeam').value=teams.includes(team)?team:(teams[0]||'');refreshPeople(person);
+       fillTeamOptions(team,city,person);
      }
      if(admin())fillLink(linked);
-     ps=visibleProfiles();updatePeriod();message(!ps.length?'Não há escala vinculada nesta seleção.':'');
+     ps=visibleProfiles();updatePeriod();message(!ps.length?emptySelectionMessage():'');
    }
    const ids=ps.map(p=>p.id);
    if(initial!==true&&inactivityAvailable&&!transferAvailable&&ids.length){
@@ -5526,7 +5629,7 @@ async function loadMonth(initial=false){
    if(ids.some(id=>!/^[a-z0-9-]+$/.test(id)))throw Error('ID inválido');
    const today=key(new Date()),until=new Date();until.setDate(until.getDate()+365);
    const [base,monthly,upcoming,events,requests,holidays,notes]=await Promise.allSettled([
-     ids.length?sb('conex_escala_dias?select=perfil_id,dia,periodo1,periodo2,jornada,situacao,feriado&perfil_id=in.('+ids.join(',')+')&dia=gte.'+first+'&dia=lte.'+last+'&order=dia.asc&limit=1000'):[],
+     monthDayRows(ids,first,last),
      getDuties(ps,first,last),
      (isPersonal()||ps.length===1)?getDuties(ps,today,key(until)):[],
      getCalendarEvents(ps,first,last),
@@ -5552,9 +5655,9 @@ async function loadMonth(initial=false){
  }
 }
 function managerContext(){
- return {profiles,employees,date:key(selected),team:el('wsTeam').value,rows,
-  async onCreated(row){if(!profiles.some(p=>p.id===row.id))profiles.push(row);fillFilters();if(!admin())personalMode=false;el('wsTeam').value=row.equipe;refreshPeople(row.id);el('wsPerson').value=row.id;applyModeUI();if(admin())fillLink(row.id);await loadMonth();return managerContext();},
-  async onSaved(id,date,keepSelection=false){if(date){const [y,m,d]=date.split('-').map(Number);selected=new Date(y,m-1,d);view=new Date(y,m-1,1);}const p=profiles.find(x=>x.id===id);if(p&&!keepSelection){if(!admin())personalMode=false;el('wsTeam').value=p.equipe;individual=false;refreshPeople(id);el('wsPerson').value=id;applyModeUI();}await loadMonth();}
+ return {profiles,employees,date:key(selected),team:selectedRawTeam(),teams:rawScheduleTeams(),rows,
+  async onCreated(row){if(!profiles.some(p=>p.id===row.id))profiles.push(row);fillFilters();if(!admin())personalMode=false;selectRawTeam(row.equipe,row.id);applyModeUI();if(admin())fillLink(row.id);await loadMonth();return managerContext();},
+  async onSaved(id,date,keepSelection=false){if(date){const [y,m,d]=date.split('-').map(Number);selected=new Date(y,m-1,d);view=new Date(y,m-1,1);}const p=profiles.find(x=>x.id===id);if(p&&!keepSelection){if(!admin())personalMode=false;individual=false;selectRawTeam(p.equipe,id);applyModeUI();}await loadMonth();}
  };
 }
 function renderExtraPanels(ps,date){
@@ -5648,7 +5751,7 @@ function details(){
    const registeredDuties=daysDuty(p.id,date),state=effectiveDay(p,r,date,registeredDuties,reqs),{absence,holidayOff,holidayOnCall,holidayNoExpediente}=state;
    const noRegularWork=Boolean(absence||holidayNoExpediente);
    const dutyDetail=registeredDuties.map(d=>'<span class="ws-live-detail">Plantão registrado<small>'+esc(dutyMeta(d))+'</small></span>').join('');
-   const name=groupAccess()&&!isPersonal()?'<button type="button" class="ws-personlink" data-ws-person="'+esc(p.id)+'">'+esc(p.nome)+'</button>':'<b>'+esc(p.nome)+'</b>';
+   const name=groupAccess()&&!isPersonal()?'<button type="button" class="ws-personlink" data-ws-person="'+esc(p.id)+'">'+esc(calendarPersonName(p))+'</button>':'<b>'+esc(p.nome)+'</b>';
    const baseStatus='<span class="'+(!holidayNoExpediente&&isWork(r)?'ws-statuswork':'ws-offtext')+'">'+esc(holidayOff?'Folga · feriado':holidayOnCall?'Sem expediente · feriado':r?.situacao||'Sem escala')+'</span>';
    const prior=noRegularWork&&r&&isWork(r)?'<small class="ws-original-period">Jornada prevista: '+esc([r.periodo1,r.periodo2].filter(Boolean).join(' / '))+'</small>':'';
    const status=(absence?eventBadge(absence.status):baseStatus)+uniqueStatuses(reqs).filter(x=>!absence||x!==absence.status).map(x=>eventBadge(x)).join('');
@@ -5675,10 +5778,10 @@ function render(){
    for(const h of holidays)html+='<span class="ws-holidayname"><span aria-hidden="true">'+holidayEmoji(h)+'</span> '+esc(h)+'</span>';
    if(!dayRows.some(x=>x.r||x.reqs.length||x.duties.length||x.state.holiday))html+='<span class="ws-nd">'+(person&&ps.some(p=>profileInForce(p,date)&&profileInactiveOn(p,date))?'Inativo':ps.length&&!ps.some(p=>profileInForce(p,date))?'Fora da vigência':ps.length&&!dayRows.length?'Sem colaboradores ativos':'Sem escala')+'</span>';
    for(const {p,r,duties,reqs,state} of dayRows){
-     const {absence,holidayOff,holidayNoExpediente}=state,prefix=person?'':p.nome+' · ';
+     const {absence,holidayOff,holidayNoExpediente}=state,displayName=calendarPersonName(p),prefix=person?'':displayName+' · ';
      const showBase=r&&!absence&&!holidayNoExpediente&&!(!person&&isOff(r)&&!holidays.length&&!el('wsShowOff').checked);
-     if(holidayOff)html+='<span class="ws-tag ws-off">'+(!person?'<strong>'+esc(p.nome)+'</strong>':'')+'Folga · feriado</span>'; 
-     if(showBase)html+='<span class="ws-tag'+(isOff(r)?' ws-off':isDuty(r)?' ws-duty':'')+'">'+(!person?'<strong>'+esc(p.nome)+'</strong>':'')+(isOff(r)?'Folga':(isDuty(r)?'<strong>'+esc(r.situacao)+'</strong>':'')+esc(r.periodo1)+(r.periodo2==='Folga à tarde'?'':'<br>'+esc(r.periodo2)))+'</span>';
+     if(holidayOff)html+='<span class="ws-tag ws-off">'+(!person?'<strong>'+esc(displayName)+'</strong>':'')+'Folga · feriado</span>'; 
+     if(showBase)html+='<span class="ws-tag'+(isOff(r)?' ws-off':isDuty(r)?' ws-duty':'')+'">'+(!person?'<strong>'+esc(displayName)+'</strong>':'')+(isOff(r)?'Folga':(isDuty(r)?'<strong>'+esc(r.situacao)+'</strong>':'')+esc(r.periodo1)+(r.periodo2==='Folga à tarde'?'':'<br>'+esc(r.periodo2)))+'</span>';
      // A solicitação aprovada continua visível mesmo quando as folgas regulares estão ocultas.
      if(absence)html+=eventBadge(absence.status,prefix);
      for(const status of uniqueStatuses(reqs).filter(x=>!absence||x!==absence.status))html+=eventBadge(status,prefix);
@@ -5699,7 +5802,7 @@ function bind(){
  el('wsHolidayForm').onsubmit=saveHoliday;el('wsHolidayItems').onclick=holidayAction;
  el('wsAddNote').onclick=()=>startNote();el('wsNoteCancel').onclick=()=>{el('wsNoteForm').hidden=true;noteEditId=null;};
  el('wsNoteForm').onsubmit=saveNote;el('wsNoteItems').onclick=noteAction;
- el('wsTeam').onchange=()=>{refreshPeople();loadMonth();};el('wsPerson').onchange=loadMonth;
+ el('wsTeam').onchange=()=>{refreshCities();refreshPeople();applyModeUI();loadMonth();};el('wsCity').onchange=()=>{refreshPeople();loadMonth();};el('wsPerson').onchange=loadMonth;
  el('wsTeamMode').onclick=()=>setMode(false);el('wsPersonMode').onclick=()=>setMode(true);
  el('wsMonth').onchange=()=>changeMonth(view.getFullYear(),Number(el('wsMonth').value));
  el('wsYear').onchange=()=>{const y=Number(el('wsYear').value);if(Number.isInteger(y)&&y>=2026&&y<=9999)changeMonth(y,view.getMonth());else el('wsYear').value=view.getFullYear();};
@@ -5728,7 +5831,7 @@ function bind(){
  const createSchedule=()=>{if(canCreateSchedules())scheduleManager.openNew(managerContext());};
  el('wsAdminNew').onclick=createSchedule;el('wsDelegateNew').onclick=createSchedule;
  const editSchedules=()=>{if(canEditSchedules())scheduleManager.openEditor(managerContext(),(isPersonal()?(visibleProfiles().find(p=>profileInForce(p,key(selected)))?.id||ownId):el('wsPerson').value)||visibleProfiles()[0]?.id||profiles[0]?.id);};
- el('wsTransferOpen').onclick=()=>{if(canEditSchedules()&&transferAvailable)scheduleTransfer.open(profiles,(isPersonal()?ownId:el('wsPerson').value)||visibleProfiles()[0]?.id,key(selected));};
+ el('wsTransferOpen').onclick=()=>{if(canEditSchedules()&&transferAvailable)scheduleTransfer.open(profiles,(isPersonal()?ownId:el('wsPerson').value)||visibleProfiles()[0]?.id,key(selected),rawScheduleTeams());};
  el('wsAdminEdit').onclick=editSchedules;el('wsDelegateEdit').onclick=editSchedules;
 
  el('wsLinkProfile').onchange=refreshLinkEmployee;el('wsLinkSave').onclick=saveLink;el('wsRetry').onclick=open;
@@ -5768,7 +5871,8 @@ async function open(transferResult=null){
       el('wsRole').textContent=canEditSchedules()?'Todas as escalas · Edição autorizada':accessLevel==='todos'?'Todas as escalas · Somente leitura':accessLevel==='setores'?'Setores autorizados · Somente leitura':'Somente leitura';
       const nav=el('workSchedulesTestNav');nav.dataset.label=title;nav.querySelector('span').textContent=title;
    }else profiles=data;
-   if(!profiles.length&&!canCalendarRequests()&&!isAdmin){message(isAdmin?'Nenhuma escala foi importada. Execute o SQL de ativação no projeto Gestão Conex.':groupAccess()?'Nenhuma escala disponível. Confira o vínculo e os setores autorizados com o administrador.':'Sua escala ainda não está vinculada. Solicite ao administrador o vínculo com seu cadastro.');return;}
+   const freshCatalog=await readCatalogTeams();if(!same(token,uid))return;catalogTeams=freshCatalog;
+   if(!profiles.length&&!canCalendarRequests()&&!groupAccess()){message(isAdmin?'Nenhuma escala foi importada. Execute o SQL de ativação no projeto Gestão Conex.':groupAccess()?'Nenhuma escala disponível. Confira o vínculo e os setores autorizados com o administrador.':'Sua escala ainda não está vinculada. Solicite ao administrador o vínculo com seu cadastro.');return;}
    message('');pickToday();fillFilters();el('wsNewRequest').hidden=!canAccess('nova_solicitacao');el('wsAddHoliday').hidden=!isAdmin;
    if(isAdmin){
       el('wsAdminPanel').hidden=false;
@@ -5787,7 +5891,7 @@ async function open(transferResult=null){
    if(transferResult?.perfil_id&&profiles.some(p=>p.id===transferResult.perfil_id)&&canEditSchedules()){
      const dest=profiles.find(p=>p.id===transferResult.perfil_id),date=transferResult.vigencia_inicio;
      if(/^\d{4}-\d{2}-\d{2}$/.test(date)){const [y,m,d]=date.split('-').map(Number);selected=new Date(y,m-1,d);view=new Date(y,m-1,1);}
-     individual=false;personalMode=false;el('wsTeam').value=dest.equipe;refreshPeople(dest.id);applyModeUI();if(isAdmin)fillLink(dest.id);
+     individual=false;personalMode=false;selectRawTeam(dest.equipe,dest.id);applyModeUI();if(isAdmin)fillLink(dest.id);
    }
    el('wsContent').hidden=false;await loadMonth(true);
  }catch(err){
@@ -5824,7 +5928,7 @@ const scheduleManager=(()=>{
  async function openNew(ctx){
    if(!canCreate())return;close();context={...ctx,employees:[]};
    const token=serial,session=uid();
-   const teams=[...new Set(ctx.profiles.filter(p=>!p.vigencia_fim).map(p=>p.equipe).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+   const teams=[...new Set([...(ctx.teams||[]),...ctx.profiles.filter(p=>!p.vigencia_fim).map(p=>p.equipe)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
    e('wsNewProfileTeams').innerHTML=teams.map(t=>opt(t,t)).join('');
    e('wsNewProfileTeam').value=ctx.team||'';
    e('wsNewProfileEmployee').innerHTML=opt('','Sem vínculo por enquanto');
@@ -6117,10 +6221,10 @@ const scheduleTransfer=(()=>{
    e('wsTransferClose').disabled=busy;e('wsTransferCancel').disabled=busy;
    e('wsTransferSave').disabled=busy||!p||!team||team.toLocaleLowerCase('pt-BR')===p.equipe.toLocaleLowerCase('pt-BR')||!date||date<firstDate(p)||(copy&&!e('wsTransferSource').value);
  }
- function open(data,id,date){
+ function open(data,id,date,teams=[]){
    if(!valid())return;close();profiles=data.slice();const active=profiles.filter(p=>!p.vigencia_fim).sort((a,b)=>(a.equipe+' '+a.nome).localeCompare(b.equipe+' '+b.nome,'pt-BR'));
    e('wsTransferProfile').innerHTML=active.map(p=>option(p.id,p.equipe+' · '+p.nome)).join('');if(active.some(p=>p.id===id))e('wsTransferProfile').value=id;
-   e('wsTransferTeams').innerHTML=[...new Set(active.map(p=>p.equipe))].sort((a,b)=>a.localeCompare(b,'pt-BR')).map(t=>option(t,t)).join('');
+   e('wsTransferTeams').innerHTML=[...new Set([...teams,...active.map(p=>p.equipe)])].sort((a,b)=>a.localeCompare(b,'pt-BR')).map(t=>option(t,t)).join('');
    const p=selected();e('wsTransferTeam').value='';e('wsTransferMode').value='keep';e('wsTransferDate').value=date&&date>=firstDate(p)?date:firstDate(p);update();e('wsTransferModal').classList.add('open');e('wsTransferModal').setAttribute('aria-hidden','false');
  }
  async function save(event){
