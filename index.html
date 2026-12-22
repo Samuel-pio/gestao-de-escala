@@ -1767,7 +1767,7 @@ body.sidebar-collapsed .profile-account-copy{display:none}
 <script>
 const SUPABASE_URL='https://ukslbooebvsucsgjnsqz.supabase.co';
 const SUPABASE_KEY='sb_publishable_h78yqOTcVdF8MFLMtIcajQ_6aUBDmsn';
-let authSession=null;
+let authSession=null,authRefreshInFlight=null;
 function getHeaders(){
   return {
     apikey:SUPABASE_KEY,
@@ -1838,9 +1838,19 @@ async function signIn(email,password){
   return data;
 }
 async function refreshSession(refreshToken){
-  const data=await authRequest('token?grant_type=refresh_token',{refresh_token:refreshToken});
-  saveSession(data);
-  return data;
+  if(authRefreshInFlight?.token===refreshToken)return authRefreshInFlight.promise;
+  const originalSession=authSession;
+  const task={token:refreshToken,promise:null};
+  task.promise=(async()=>{
+    const data=await authRequest('token?grant_type=refresh_token',{refresh_token:refreshToken});
+    // Não restaurar a sessão se o usuário saiu ou trocou de conta durante a renovação.
+    if(authSession!==originalSession)throw new Error('Sessão alterada durante a atualização.');
+    if(originalSession?.user?.id&&data.user.id!==originalSession.user.id)throw new Error('Sessão alterada durante a atualização.');
+    saveSession(data);
+    return data;
+  })();
+  authRefreshInFlight=task;
+  try{return await task.promise}finally{if(authRefreshInFlight===task)authRefreshInFlight=null;}
 }
 async function signOut(){
   try{
@@ -1888,10 +1898,12 @@ const BASE_CARGO='Funcionário - acesso padrão';
 let currentCargoName='';
 let currentCargoPermissionCodes=null;
 async function loadCurrentCargoPermissions(){
+  const uid=authSession?.user?.id;
   currentCargoName='';currentCargoPermissionCodes=null;
-  if(!authSession?.user?.id)return;
+  if(!uid)return;
   try{
     const result=await sb('rpc/minhas_permissoes_cargo',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+    if(uid!==authSession?.user?.id)return;
     if(result){currentCargoName=result.cargo_nome||'';currentCargoPermissionCodes=Array.isArray(result.permissoes)?result.permissoes:[]}
   }catch(e){console.warn('Não foi possível carregar permissões do cargo',e)}
 }
@@ -2093,11 +2105,12 @@ async function sb(path,options={}){
     headers:{...getHeaders(),...(options.headers||{})}
   });
   if(r.status===401&&authSession?.refresh_token){
+    const refreshingSession=authSession;
     try{
-      await refreshSession(authSession.refresh_token);
+      await refreshSession(refreshingSession.refresh_token);
       return sb(path,options);
     }catch(e){
-      await signOut();
+      if(authSession===refreshingSession)await signOut();
       throw e;
     }
   }
@@ -2108,17 +2121,20 @@ async function sb(path,options={}){
 }
 
 async function loadSectors(){
+  const uid=authSession?.user?.id;
   try{
     const rows=await sb('setores?select=id,nome,ativo&order=nome.asc');
-    window.sectorRows=rows||[];
-    const active=(rows||[]).filter(x=>x.ativo).map(x=>x.nome);
-    if(active.length)sectorCache=active;
+    if(uid!==authSession?.user?.id)return [];
+    if(!Array.isArray(rows))throw new Error('Resposta inválida do cadastro de setores.');
+    window.sectorRows=rows;
+    const active=rows.filter(x=>x.ativo&&typeof x.nome==='string'&&x.nome.trim()).map(x=>x.nome);
+    sectorCache=active;
     refreshSectorControls();
     if(document.getElementById('sectorModal')?.classList.contains('open'))renderSectorList();
     return rows||[];
   }catch(err){
     console.error('Erro ao carregar setores',err);
-    refreshSectorControls();
+    if(uid===authSession?.user?.id)refreshSectorControls();
     return [];
   }
 }
@@ -3432,7 +3448,65 @@ async function deletePlantao(id){
   }catch(e){console.error('Falha ao excluir plantão:',e);showToast(e?.message||'Não foi possível excluir o plantão. Confira sua permissão no sistema.');await loadPlantoes()}
 }
 
-let errorRows=[];
+let errorRows=[],errorContextRefresh=null;
+function allowedErrorSectors(){
+  const names=currentRole()==='admin'?sectorCache:currentSectors();
+  return [...new Set(names.filter(x=>typeof x==='string'&&x.trim()))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+}
+function refreshErrorEmployeeFilter(){
+  const sf=document.getElementById('errorSectorFilter'),ef=document.getElementById('errorEmployeeFilter');
+  if(!sf||!ef)return;
+  const sector=sf.value,cur=ef.value;
+  const employees=(teamCache||[]).filter(e=>hasSectorAccess(e.setor)&&(!sector||e.setor===sector));
+  ef.innerHTML='<option value="">Todos os funcionários</option>'+employees.map(e=>`<option value="${safe(e.id)}">${safe(e.nome)}</option>`).join('');
+  ef.value=employees.some(e=>String(e.id)===cur)?cur:'';
+}
+function refreshErrorSectorFilter(){
+  const sf=document.getElementById('errorSectorFilter');
+  if(!sf)return;
+  const selected=sf.value,sectors=allowedErrorSectors();
+  sf.innerHTML='<option value="">Todos os setores</option>'+sectors.map(x=>`<option value="${safe(x)}">${safe(x)}</option>`).join('');
+  sf.value=sectors.includes(selected)?selected:'';
+  refreshErrorEmployeeFilter();
+}
+function canOpenErrorsView(){
+  return currentRole()==='admin'||canAccess('erros_equipe')||canAccess('erros_lancar')||canAccess('erros_editar');
+}
+async function refreshErrorContext(){
+  const uid=authSession?.user?.id;
+  if(!uid)return false;
+  if(errorContextRefresh?.uid===uid)return errorContextRefresh.promise;
+  const task={uid,promise:null};
+  task.promise=(async()=>{
+    // Os setores autorizados ficam em app_metadata, portanto devem vir
+    // de um token atualizado, não da sessão armazenada antes da liberação.
+    if(authSession.refresh_token){
+      try{await refreshSession(authSession.refresh_token)}
+      catch(err){
+        if(uid===authSession?.user?.id)showToast('Não foi possível atualizar suas permissões. Saia e entre novamente para conferir os setores.');
+        return false;
+      }
+    }
+    if(uid!==authSession?.user?.id)return false;
+    await loadCurrentCargoPermissions();
+    if(uid!==authSession?.user?.id)return false;
+    if(!canOpenErrorsView())return true;
+    // Atualiza também a equipe para não depender do cadastro carregado no login.
+    const [,freshTeam]=await Promise.all([
+      loadSectors(),
+      sb('equipe?select=id,nome,setor,cidade,ativo,pode_plantao,auth_user_id&ativo=eq.true&order=setor.asc.nullslast,nome.asc').catch(err=>{
+        console.warn('Não foi possível atualizar os funcionários da consulta de erros',err);
+        return null;
+      })
+    ]);
+    if(uid!==authSession?.user?.id)return false;
+    if(Array.isArray(freshTeam))teamCache=freshTeam;
+    refreshErrorSectorFilter();
+    return true;
+  })();
+  errorContextRefresh=task;
+  try{return await task.promise}finally{if(errorContextRefresh===task)errorContextRefresh=null;}
+}
 function fillErrorEmployees(){
   const sector=document.getElementById('errorSector')?.value||'';
   const team=(teamCache||[]).filter(e=>e.ativo!==false && hasSectorAccess(e.setor) && (!sector||e.setor===sector));
@@ -3528,7 +3602,7 @@ async function openErrorModal(row=null){
   document.getElementById('errorForm').reset();
   document.getElementById('errorId').value=row?.id||'';
   document.getElementById('errorModalTitle').textContent=row?'Editar erro':'Registrar erro';
-  const allowedSectors=currentRole()==='admin'?sectorCache:currentSectors();
+  const allowedSectors=allowedErrorSectors();
   const secSel=document.getElementById('errorSector');
   secSel.innerHTML='<option value="">Todos os setores</option>'+allowedSectors.map(x=>`<option value="${safe(x)}">${safe(x)}</option>`).join('');
   if(row){
@@ -3554,29 +3628,37 @@ async function openErrorModal(row=null){
 }
 function closeErrorModal(){const m=document.getElementById('errorModal');m.classList.remove('open');m.setAttribute('aria-hidden','true')}
 async function showErrors(){
-  const allowedToOpen=currentRole()==='admin'||canAccess('erros_equipe')||canAccess('erros_lancar')||canAccess('erros_editar');
-  if(!allowedToOpen){showToast('Seu usuário não tem permissão para acessar Erros da Equipe.');return}
+  const uid=authSession?.user?.id;
+  if(!uid||!canOpenErrorsView()){showToast('Seu usuário não tem permissão para acessar Erros da Equipe.');return}
   const errorsView=document.getElementById('errorsView');
   if(!errorsView){showToast('A tela de erros não foi encontrada. Atualize o sistema.');return}
   hideViews();errorsView.style.display='block';setActiveNav('errorsNav');
-  const launchOnly=currentRole()!=='admin'&&!canAccess('erros_equipe')&&canAccess('erros_lancar');
-  const newBtn=document.getElementById('newErrorBtn');if(newBtn)newBtn.style.display=canLaunchError()?'':'none';
-  const privacyNote=document.getElementById('errorPrivacyNotice');if(privacyNote)privacyNote.style.display=launchOnly?'block':'none';
-  const mf=document.getElementById('errorMonthFilter');
-  if(!mf.value){const d=new Date();mf.value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`}
-  const sf=document.getElementById('errorSectorFilter');
-  const sfCur=sf.value;
-  const sectors=currentRole()==='admin'?sectorCache.slice():currentSectors();
-  sf.innerHTML='<option value="">Todos os setores</option>'+sectors.map(x=>`<option value="${safe(x)}">${safe(x)}</option>`).join('');
-  sf.value=sectors.includes(sfCur)?sfCur:'';
-  const ef=document.getElementById('errorEmployeeFilter');
-  const cur=ef.value;
-  const sector=sf.value;
-  const employees=(teamCache||[]).filter(e=>!sector||e.setor===sector);
-  ef.innerHTML='<option value="">Todos os funcionários</option>'+employees.map(e=>`<option value="${e.id}">${safe(e.nome)}</option>`).join('');
-  ef.value=employees.some(e=>String(e.id)===cur)?cur:'';
-  await loadErrorWeights();
-  await loadErrors();
+  const controls=['errorSectorFilter','errorEmployeeFilter','newErrorBtn'].map(id=>document.getElementById(id)).filter(Boolean);
+  controls.forEach(x=>x.disabled=true);
+  errorRows=[];window.errorFilteredRows=[];selectedErrorIds.clear();
+  document.getElementById('errorsTableBody').innerHTML='<tr><td colspan="10">Atualizando setores e permissões…</td></tr>';
+  try{
+    const refreshed=await refreshErrorContext();
+    if(uid!==authSession?.user?.id||errorsView.style.display==='none')return;
+    if(!refreshed){
+      refreshErrorSectorFilter();
+      document.getElementById('errorsTableBody').innerHTML='<tr><td colspan="10">Não foi possível atualizar a consulta. Abra a aba novamente ou entre no sistema.</td></tr>';
+      return;
+    }
+    if(!canOpenErrorsView()){
+      showToast('Seu usuário não tem mais acesso a Erros da Equipe.');
+      applyAccessControls();showFirstAllowedView();return;
+    }
+    const launchOnly=currentRole()!=='admin'&&!canAccess('erros_equipe')&&canAccess('erros_lancar');
+    const newBtn=document.getElementById('newErrorBtn');if(newBtn)newBtn.style.display=canLaunchError()?'':'none';
+    const privacyNote=document.getElementById('errorPrivacyNotice');if(privacyNote)privacyNote.style.display=launchOnly?'block':'none';
+    const mf=document.getElementById('errorMonthFilter');
+    if(!mf.value){const d=new Date();mf.value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`}
+    refreshErrorSectorFilter();
+    await loadErrorWeights();
+    if(uid!==authSession?.user?.id||errorsView.style.display==='none')return;
+    await loadErrors();
+  }finally{if(uid===authSession?.user?.id)controls.forEach(x=>x.disabled=false);}
 }
 let errorWeightConfig=[],errorsExtended=true,errorCfgExtended=false,knownErrorTypes=new Set();
 const ERROR_DEFAULTS={Leve:{prazo:336,pct:50},Moderado:{prazo:168,pct:50},Grave:{prazo:72,pct:50},'Crítico':{prazo:24,pct:50}};
@@ -5059,15 +5141,7 @@ document.getElementById('closeErrorHistory').onclick=closeErrorHistory;document.
 document.getElementById('errorMonthFilter').onchange=()=>{resetPage('errors');loadErrors()};
 document.getElementById('errorSector').onchange=fillErrorEmployees;
 document.getElementById('errorSectorFilter').onchange=()=>{
-  resetPage('errors');
-  const sf=document.getElementById('errorSectorFilter');
-  const ef=document.getElementById('errorEmployeeFilter');
-  const sector=sf.value;
-  const cur=ef.value;
-  const employees=(teamCache||[]).filter(e=>!sector||e.setor===sector);
-  ef.innerHTML='<option value="">Todos os funcionários</option>'+employees.map(e=>`<option value="${e.id}">${safe(e.nome)}</option>`).join('');
-  ef.value=employees.some(e=>String(e.id)===cur)?cur:'';
-  renderErrors();
+  resetPage('errors');refreshErrorEmployeeFilter();renderErrors();
 };
 document.getElementById('errorEmployeeFilter').onchange=()=>{resetPage('errors');renderErrors()};
 document.getElementById('errorSearchFilter').oninput=()=>{resetPage('errors');renderErrors()};
