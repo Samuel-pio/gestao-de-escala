@@ -1026,7 +1026,7 @@ body.sidebar-collapsed .profile-account-copy{display:none}
   </table></div>
 </div>
 </section>
-<section id="usersView" style="display:none"><header><div><h1>Usuários</h1><p>Gerencie quem pode acessar o sistema.</p></div><button class="primary" id="newUserBtn">+ Novo usuário</button></header><div class="box table-box">
+<section id="usersView" style="display:none"><header><div><h1>Usuários</h1><p>Gerencie quem pode acessar o sistema.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button type="button" class="btn secondary" id="manageAccessProfilesBtn">Perfis de acesso</button><button class="primary" id="newUserBtn">+ Novo usuário</button></div></header><div class="box table-box">
   <div class="users-list-toolbar">
     <label class="users-search-label" for="usersSearch">Buscar usuário<input type="search" id="usersSearch" placeholder="Nome ou e-mail" autocomplete="off"></label>
     <label for="usersPageSize">Usuários por página<select id="usersPageSize"><option value="10" selected>10</option><option value="20">20</option><option value="50">50</option></select></label>
@@ -1445,8 +1445,8 @@ body.sidebar-collapsed .profile-account-copy{display:none}
         <label>E-mail<input id="userEmail" type="email" required></label>
         <label>Senha <input id="userPassword" type="password" minlength="6" placeholder="No cadastro, mínimo 6 caracteres"></label>
         <label>Perfil de acesso ao sistema
-          <select id="userCargo" required><option value="">Carregando cargos...</option></select>
-          <small style="color:#6f6e63">Define as permissões da conta, independentemente do cargo profissional do funcionário.</small>
+          <select id="userCargo" required><option value="">Carregando perfis...</option></select>
+          <small style="color:#6f6e63">Vincule um perfil já configurado. Para alterar suas permissões, use Usuários → Perfis de acesso.</small>
         </label>
         <select id="userRole" hidden aria-hidden="true"><option value="usuario">Usuário</option><option value="admin">Administrador</option></select>
         <div id="userSectorLabel" style="grid-column:1/-1">
@@ -1482,19 +1482,29 @@ body.sidebar-collapsed .profile-account-copy{display:none}
         </div>
         <small style="display:block;color:#6f6e63;margin-top:6px">Exemplo: Hemilly pode visualizar somente Comercial, exceto registros em que ela própria esteja envolvida. Você pode aplicar a mesma regra a outros usuários.</small>
       </div>
-      <div id="permissionsBox" style="margin-top:18px;border-top:1px solid #e6e4d6;padding-top:16px">
-        <div style="margin-bottom:10px"><b>Permissões do cargo</b><div id="permissionsHint" style="font-size:13px;color:#6f6e63;margin-top:3px">Marque o que este cargo pode acessar. As alterações serão aplicadas a todos os usuários com esse cargo.</div></div>
-        <div id="cargoPermissionsList" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px"><span style="color:#777">Selecione um cargo para carregar as permissões.</span></div>
-        <div style="margin-top:16px;padding-top:12px;border-top:1px solid #e6e4d6">
-          <b>Permissões individuais de edição</b>
-          <p style="font-size:13px;color:#6f6e63;margin:5px 0 10px">Libere a edição dos catálogos e da Central de Orientações para este usuário, sem alterar o cargo.</p>
-          <button type="button" class="btn secondary" id="openCatalogUserPermissions">Configurar permissões de edição</button>
-          <small id="newUserCatalogHint" style="display:none;color:#6f6e63">Cadastre o usuário primeiro para configurar as permissões individuais.</small>
-        </div>
-      </div>
       <div class="modal-actions">
         <button type="button" class="secondary" id="cancelUserModal">Cancelar</button>
         <button class="primary" id="saveUserBtn" type="submit">Cadastrar usuário</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal" id="accessProfilesModal" role="dialog" aria-modal="true" aria-labelledby="accessProfilesTitle" aria-hidden="true">
+  <div class="modal-card" style="max-width:820px;width:min(820px,calc(100vw - 28px));max-height:90vh;overflow:auto">
+    <div class="modal-head">
+      <div><h2 id="accessProfilesTitle">Perfis de acesso</h2><p>Configure uma única vez o que cada perfil pode fazer no sistema.</p></div>
+      <button type="button" class="modal-close" id="closeAccessProfiles" aria-label="Fechar">×</button>
+    </div>
+    <form id="accessProfilesForm">
+      <label style="display:block;font-weight:600;margin-bottom:12px">Perfil de acesso
+        <select id="accessProfileSelect" required style="display:block;width:100%;margin-top:5px"><option value="">Selecione um perfil</option></select>
+      </label>
+      <div id="accessProfilesHint" role="status" aria-live="polite" style="font-size:13px;background:#faf6e8;border:1px solid #e5d7ad;padding:10px 12px;border-radius:8px;margin-bottom:14px">Selecione um perfil para consultar as permissões.</div>
+      <div id="accessProfilePermissions"></div>
+      <div class="modal-actions">
+        <button type="button" class="secondary" id="cancelAccessProfiles">Fechar</button>
+        <button type="submit" class="primary" id="saveAccessProfile" disabled>Salvar permissões do perfil</button>
       </div>
     </form>
   </div>
@@ -1912,6 +1922,8 @@ async function signOut(){
   showLogin();
 }
 function showLogin(){
+  dismissAccessProfiles(true);
+  closeUserModal();
   personalPassword.reset();
   document.getElementById('loginError').textContent='';
   document.getElementById('loginSuccess').hidden=true;
@@ -4687,7 +4699,7 @@ async function loadUserCargos(){
   }
   const select=document.getElementById('userCargo');
   const current=select.value;
-  select.innerHTML='<option value="">Selecione o cargo</option>'+userCargoCache.map(c=>`<option value="${c.id}">${safe(c.nome)}</option>`).join('');
+  select.innerHTML='<option value="">Selecione o perfil</option>'+userCargoCache.map(c=>`<option value="${c.id}">${safe(c.nome)}</option>`).join('');
   if(current&&userCargoCache.some(c=>String(c.id)===String(current)))select.value=current;
 }
 let userListReady=false;
@@ -4710,9 +4722,8 @@ function renderUsersPage(){
   document.getElementById('usersPagerTop').innerHTML=nav;
   document.getElementById('usersPagerBottom').innerHTML=nav;
     tbody.innerHTML=pageUsers.map(u=>{
-      const perms=u.role==='admin'?'Acesso total':[...new Set([...BASE_PERMISSIONS,...(u.permissions||[])])].map(permissionLabel).join(', ');
       return `<tr>
-        <td>${safe(u.name||'-')}<div style="font-size:12px;color:#6f6e63;margin-top:3px">${safe(perms)}</div></td>
+        <td>${safe(u.name||'-')}</td>
         <td>${safe(u.email||'-')}</td>
         <td>${safe(u.cargo_nome|| (u.role==='admin'?'Administrador':'Sem cargo definido'))}</td>
         <td>${u.role==='admin'?'<span style="color:#6f6e63">Todos</span>':safe((u.sectors||[]).join(', ')||u.sector||'Não definido')}</td>
@@ -4762,48 +4773,155 @@ async function showUsers(){
   hideViews();document.getElementById('usersView').style.display='block';setActiveNav('usersNav');resetPage('users');document.getElementById('usersSearch').value='';await loadUsers()
 }
 let permissionCatalogCache=[];
-let cargoPermissionCache=[];
-let cargoPermissionChanged=false;
+let profileEditorSerial=0;
+let profileEditorLoaded=null;
+let profileEditorSaving=false;
+function canManageAccessProfiles(){return Boolean(authSession?.user?.id)&&currentRole()==='admin'}
 const permissionNames={dashboard:'Dashboard',dashboard_plantoes_todos:'Visualizar plantões de todos os setores',agenda:'Agenda — ausências e anotações nas escalas',nova_solicitacao:'Nova solicitação',solicitacoes:'Solicitações',historico:'Histórico',equipe:'Equipe',plantoes:'Plantões',erros_equipe:'Visualizar erros da equipe',erros_lancar:'Lançar erros',erros_editar:'Editar erros permitidos',erros_historico:'Consultar histórico de alterações',pendencias_responsavel:'Pendências por responsável',manutencoes:'Manutenções preventivas',relatorios:'Relatórios',planos_valores:'Planos e Valores — visualizar',valores_geracao:'Valores e Tipos de Geração — visualizar',torres_cortesia:'Torres Cortesia — visualizar',tipos_os:'Tipos de OS — visualizar',tipos_atendimentos:'Tipos de Atendimentos HubSoft — visualizar',pop_comercial:'POP Comercial — visualizar',plantoes_excluir:'Excluir plantões',solicitacoes_excluir:'Excluir solicitações',erros_excluir:'Excluir erros',manutencoes_excluir:'Excluir manutenções',erros_corrigir:'Marcar erros como corrigidos',erros_ver_atendimento:'Visualizar erros — Atendimento',erros_ver_comercial:'Visualizar erros — Comercial',erros_ver_os:'Visualizar erros — OS',erros_ver_agenda:'Visualizar erros — Agenda',erros_ver_proprios:'Visualizar somente os próprios lançamentos',erros_corrigir_atendimento:'Corrigir erros — Atendimento',erros_corrigir_comercial:'Corrigir erros — Comercial',erros_corrigir_os:'Corrigir erros — OS',erros_corrigir_agenda:'Corrigir erros — Agenda',cargos_gerenciar:'Gerenciar cargos e permissões'};
 async function loadPermissionCatalog(){
   if(!permissionCatalogCache.length)permissionCatalogCache=await sb('permissoes_catalogo?select=codigo,modulo,descricao,ativo&ativo=eq.true&order=modulo.asc,codigo.asc');
   return permissionCatalogCache;
 }
-async function loadCargoPermissionMatrix(cargoId){
-  cargoPermissionChanged=false;
-  const catalog=await loadPermissionCatalog();
-  cargoPermissionCache=await sb(`cargo_permissoes?select=permissao_codigo,permitido&cargo_id=eq.${cargoId}`);
-  const allowed=new Set([...BASE_PERMISSIONS,...cargoPermissionCache.filter(x=>x.permitido).map(x=>x.permissao_codigo)]);
-  const box=document.getElementById('cargoPermissionsList');
-  const localDefaults=[{codigo:'planos_valores',modulo:'Planos e Valores',descricao:'Planos e Valores — visualizar'},{codigo:'valores_geracao',modulo:'Valores e Tipos de Geração',descricao:'Valores e Tipos de Geração — visualizar'},{codigo:'torres_cortesia',modulo:'Torres Cortesia',descricao:'Torres Cortesia — visualizar'},{codigo:'pop_comercial',modulo:'POP Comercial',descricao:'POP Comercial — visualizar'}];
-  const displayCatalog=[...catalog,...localDefaults.filter(p=>!catalog.some(c=>c.codigo===p.codigo))];
-  box.innerHTML=displayCatalog.map(p=>`<label style="display:flex;align-items:flex-start;gap:7px"><input type="checkbox" class="cargoPerm" value="${safe(p.codigo)}" ${allowed.has(p.codigo)?'checked':''}> <span>${safe(permissionNames[p.codigo]||p.descricao||p.codigo)}</span></label>`).join('');
-  document.getElementById('permissionsHint').textContent='Alterar estas opções modifica as permissões do cargo para todos os usuários vinculados a ele.';
+async function readAccessProfileRows(cargoId){
+  const rows=await sb(`cargo_permissoes?select=permissao_codigo,permitido&cargo_id=eq.${encodeURIComponent(cargoId)}`);
+  if(!Array.isArray(rows))throw new Error('Não foi possível consultar as permissões do perfil.');
+  return rows;
 }
-function selectedUserPermissions(){return [...new Set([...BASE_PERMISSIONS,...[...document.querySelectorAll('.cargoPerm:checked')].map(x=>x.value)])]}
+async function readProfilePermissions(cargo){
+  if(cargo.nome===BASE_CARGO)return BASE_PERMISSIONS.slice();
+  const rows=await readAccessProfileRows(cargo.id);
+  return [...new Set([...BASE_PERMISSIONS,...rows.filter(x=>x.permitido&&x.permissao_codigo!=='cargos_gerenciar').map(x=>x.permissao_codigo)])];
+}
 function selectedUserSectors(){return [...document.querySelectorAll('.userSectorCheck:checked')].map(x=>x.value)}
-async function saveCargoPermissionMatrix(cargoId){
-  const catalog=await loadPermissionCatalog();
-  const selected=new Set(selectedUserPermissions());
-  const rows=catalog.map(p=>({cargo_id:Number(cargoId),permissao_codigo:p.codigo,permitido:selected.has(p.codigo)}));
-  await sb('cargo_permissoes?on_conflict=cargo_id,permissao_codigo',{method:'POST',headers:{'Content-Type':'application/json','Prefer':'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(rows)});
+function profileChanges(){
+  if(!profileEditorLoaded?.editable)return [];
+  const original=profileEditorLoaded.original;
+  return [...document.querySelectorAll('#accessProfilePermissions .accessProfilePerm:not(:disabled)')]
+    .filter(cb=>cb.checked!==(original.get(cb.value)===true))
+    .map(cb=>({cargo_id:Number(profileEditorLoaded.cargo.id),permissao_codigo:cb.value,permitido:cb.checked}));
 }
+function updateProfileSave(){
+  document.getElementById('saveAccessProfile').disabled=!canManageAccessProfiles()||profileEditorSaving||!profileChanges().length;
+}
+function dismissAccessProfiles(force=false){
+  if(!force&&(profileEditorSaving||(profileChanges().length&&!confirm('Descartar as alterações não salvas deste perfil?'))))return false;
+  profileEditorSerial++;
+  profileEditorLoaded=null;profileEditorSaving=false;
+  const modal=document.getElementById('accessProfilesModal');
+  modal.style.display='none';modal.setAttribute('aria-hidden','true');
+  document.getElementById('accessProfilePermissions').replaceChildren();
+  document.getElementById('accessProfileSelect').disabled=false;
+  document.getElementById('saveAccessProfile').disabled=true;
+  return true;
+}
+async function openAccessProfiles(){
+  if(!canManageAccessProfiles()){showToast('Acesso restrito a administradores.');return}
+  const uid=authSession.user.id;
+  const serial=++profileEditorSerial;
+  profileEditorLoaded=null;
+  const modal=document.getElementById('accessProfilesModal');
+  const select=document.getElementById('accessProfileSelect');
+  const hint=document.getElementById('accessProfilesHint');
+  select.innerHTML='<option value="">Carregando perfis...</option>';
+  select.disabled=true;
+  document.getElementById('accessProfilePermissions').replaceChildren();
+  document.getElementById('saveAccessProfile').disabled=true;
+  hint.textContent='Carregando perfis de acesso...';
+  modal.style.display='flex';modal.setAttribute('aria-hidden','false');
+  try{
+    const cargos=await sb('cargos?select=id,nome,ativo&ativo=eq.true&order=nome.asc');
+    if(serial!==profileEditorSerial||uid!==authSession?.user?.id||!canManageAccessProfiles())return;
+    if(!Array.isArray(cargos))throw new Error('Resposta inválida ao consultar perfis.');
+    userCargoCache=cargos;
+    permissionCatalogCache=[];
+    select.innerHTML='<option value="">Selecione um perfil</option>'+cargos.map(c=>`<option value="${safe(c.id)}">${safe(c.nome)}</option>`).join('');
+    select.disabled=false;
+    hint.textContent=cargos.length?'As alterações feitas aqui valem para todos os usuários vinculados ao perfil selecionado.':'Nenhum perfil ativo foi encontrado.';
+  }catch(err){
+    if(serial===profileEditorSerial&&uid===authSession?.user?.id)hint.textContent='Não foi possível carregar os perfis: '+err.message;
+  }
+}
+async function loadAccessProfileEditor(cargoId){
+  if(!canManageAccessProfiles())return;
+  const serial=++profileEditorSerial;
+  const uid=authSession.user.id;
+  profileEditorLoaded=null;
+  const hint=document.getElementById('accessProfilesHint');
+  const box=document.getElementById('accessProfilePermissions');
+  box.replaceChildren();updateProfileSave();
+  const cargo=userCargoCache.find(c=>String(c.id)===String(cargoId));
+  if(!cargo){hint.textContent='Selecione um perfil para consultar as permissões.';return}
+  hint.textContent='Carregando permissões de '+cargo.nome+'...';
+  try{
+    const [catalog,rows]=await Promise.all([loadPermissionCatalog(),readAccessProfileRows(cargo.id)]);
+    if(serial!==profileEditorSerial||uid!==authSession?.user?.id||!canManageAccessProfiles())return;
+    if(!Array.isArray(catalog)||!catalog.length)throw new Error('Catálogo de permissões indisponível.');
+    const original=new Map(rows.map(r=>[r.permissao_codigo,r.permitido===true]));
+    const isAdmin=cargo.nome==='Administrador',isBase=cargo.nome===BASE_CARGO;
+    const localDefaults=BASE_PERMISSIONS.map(codigo=>({codigo,modulo:'Acesso padrão',descricao:permissionNames[codigo]||codigo}));
+    const displayCatalog=[...catalog,...localDefaults.filter(p=>!catalog.some(c=>c.codigo===p.codigo))];
+    const groups=new Map();
+    for(const perm of displayCatalog){
+      const base=BASE_PERMISSIONS.includes(perm.codigo);
+      const exclusive=perm.codigo==='cargos_gerenciar';
+      const title=base?'Acesso padrão':exclusive?'Administração':(perm.modulo||'Outras permissões');
+      if(!groups.has(title))groups.set(title,[]);
+      const checked=isAdmin||base||(!isBase&&!exclusive&&original.get(perm.codigo)===true);
+      groups.get(title).push(`<label style="display:flex;align-items:flex-start;gap:7px;font-size:13px"><input type="checkbox" class="accessProfilePerm" value="${safe(perm.codigo)}"${checked?' checked':''}${isAdmin||isBase||base||exclusive?' disabled':''}><span>${safe(exclusive?'Gerenciar perfis — exclusivo de administrador':permissionNames[perm.codigo]||perm.descricao||perm.codigo)}</span></label>`);
+    }
+    const ordered=[...groups.entries()].sort(([a],[b])=>a==='Acesso padrão'?-1:b==='Acesso padrão'?1:a.localeCompare(b,'pt-BR'));
+    box.innerHTML=ordered.map(([title,items])=>`<fieldset style="min-width:0;margin:0 0 12px;padding:12px;border:1px solid #e6e4d6;border-radius:8px"><legend style="font-weight:600;padding:0 6px">${safe(title)}</legend><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:9px 14px">${items.join('')}</div></fieldset>`).join('');
+    hint.textContent=isAdmin?'Administrador possui acesso total. Este perfil é protegido.':isBase?'Acesso padrão de todos os colaboradores. Este perfil é protegido.':'As permissões adicionais deste perfil são compartilhadas por todos os usuários vinculados a '+cargo.nome+'. Os setores e as exceções individuais continuam separados.';
+    profileEditorLoaded={cargo,original,editable:!isAdmin&&!isBase,uid};
+    updateProfileSave();
+  }catch(err){
+    if(serial===profileEditorSerial&&uid===authSession?.user?.id)hint.textContent='Não foi possível carregar as permissões: '+err.message;
+  }
+}
+document.getElementById('manageAccessProfilesBtn').onclick=openAccessProfiles;
+document.getElementById('closeAccessProfiles').onclick=()=>dismissAccessProfiles();
+document.getElementById('cancelAccessProfiles').onclick=()=>dismissAccessProfiles();
+document.getElementById('accessProfilesModal').onclick=e=>{if(e.target.id==='accessProfilesModal')dismissAccessProfiles()};
+document.getElementById('accessProfileSelect').onchange=e=>{
+  if(profileChanges().length&&!confirm('Descartar as alterações não salvas deste perfil?')){
+    e.target.value=String(profileEditorLoaded.cargo.id);return;
+  }
+  loadAccessProfileEditor(e.target.value);
+};
+document.getElementById('accessProfilePermissions').onchange=updateProfileSave;
+document.getElementById('accessProfilesForm').onsubmit=async e=>{
+  e.preventDefault();
+  if(!canManageAccessProfiles()||profileEditorSaving||!profileEditorLoaded?.editable)return;
+  const snapshot=profileEditorLoaded,rows=profileChanges();
+  const select=document.getElementById('accessProfileSelect');
+  if(!rows.length||snapshot.uid!==authSession?.user?.id||select.value!==String(snapshot.cargo.id))return;
+  if(!confirm('Alterar as permissões de '+snapshot.cargo.nome+' para todos os usuários vinculados a este perfil?'))return;
+  profileEditorSaving=true;select.disabled=true;updateProfileSave();
+  const inputs=[...document.querySelectorAll('#accessProfilePermissions .accessProfilePerm:not(:disabled)')];
+  inputs.forEach(cb=>cb.disabled=true);
+  try{
+    // Envia exclusivamente as permissões alteradas deste perfil.
+    await sb('cargo_permissoes?on_conflict=cargo_id,permissao_codigo',{method:'POST',headers:{'Content-Type':'application/json','Prefer':'resolution=merge-duplicates,return=representation'},body:JSON.stringify(rows)});
+    if(profileEditorLoaded!==snapshot||snapshot.uid!==authSession?.user?.id)return;
+    // Confirma no banco, inclusive quando uma política impede a alteração.
+    const saved=await readAccessProfileRows(snapshot.cargo.id);
+    if(profileEditorLoaded!==snapshot||snapshot.uid!==authSession?.user?.id)return;
+    const savedMap=new Map(saved.map(r=>[r.permissao_codigo,r.permitido===true]));
+    if(rows.some(r=>savedMap.get(r.permissao_codigo)!==r.permitido))throw new Error('O banco não confirmou todas as alterações. Confira as permissões e tente novamente.');
+    showToast('Permissões do perfil atualizadas!');
+    await loadAccessProfileEditor(snapshot.cargo.id);
+  }catch(err){if(profileEditorLoaded===snapshot){console.error(err);showToast(err.message||'Não foi possível salvar o perfil.');inputs.forEach(cb=>cb.disabled=false);}}
+  finally{if(snapshot.uid===authSession?.user?.id){profileEditorSaving=false;select.disabled=false;updateProfileSave();}}
+};
 document.getElementById('selectAllSectors').onclick=()=>{if(document.getElementById('userRole').value!=='admin')document.querySelectorAll('.userSectorCheck').forEach(cb=>cb.checked=true)};
 document.getElementById('clearAllSectors').onclick=()=>{if(document.getElementById('userRole').value!=='admin')document.querySelectorAll('.userSectorCheck').forEach(cb=>cb.checked=false)};
 function updatePermissionUI(){
   const isAdmin=document.getElementById('userRole').value==='admin';
-  const isBase=userCargoCache.find(c=>String(c.id)===document.getElementById('userCargo').value)?.nome===BASE_CARGO;
-  document.querySelectorAll('.cargoPerm').forEach(cb=>{
-    const base=BASE_PERMISSIONS.includes(cb.value);
-    cb.disabled=isAdmin||base||isBase||document.getElementById('userCargo').disabled;
-    if(isAdmin||base)cb.checked=true;
-    else if(isBase)cb.checked=false;
-  });
   document.querySelectorAll('.userSectorCheck').forEach(cb=>{cb.disabled=isAdmin;if(isAdmin)cb.checked=true});
   document.getElementById('selectAllSectors').disabled=isAdmin;
   document.getElementById('clearAllSectors').disabled=isAdmin;
   document.getElementById('userSectorLabel').style.opacity=isAdmin?'.65':'1';
-  document.getElementById('permissionsHint').textContent=isAdmin?'Administrador possui acesso total ao sistema e a todos os setores.':isBase?'Acesso padrão: Dashboard (todas as cidades), Minha Escala, Planos e Valores, Valores e Tipos de Geração, Torres Cortesia e Central de Orientações.':'Acesso padrão já incluído. As permissões adicionais deste cargo são compartilhadas por todos os usuários vinculados a ele.';
+
 }
 function updateSpecialErrorRulesUI(){
   const enabled=document.getElementById('specialErrorRulesEnabled').checked;
@@ -4838,12 +4956,12 @@ async function saveSpecialErrorRules(userId){
   await sb('usuario_regras_erros_especiais',{method:'POST',headers:{'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify(rows)});
 }
 async function openUserModal(user=null){
-  cargoPermissionChanged=false;
+  if(!canManageAccessProfiles()){showToast('Acesso restrito a administradores.');return}
+  const uid=authSession.user.id;
   await Promise.all([loadSectors(),loadUserCargos()]);
+  if(uid!==authSession?.user?.id||!canManageAccessProfiles())return;
   document.getElementById('userForm').reset();
   document.getElementById('userId').value=user?.id||'';
-  document.getElementById('openCatalogUserPermissions').style.display=user?'':'none';
-  document.getElementById('newUserCatalogHint').style.display=user?'none':'block';
   document.getElementById('userName').value=user?.name||'';
   document.getElementById('userEmail').value=user?.email||'';
   document.getElementById('userEmail').disabled=!!user;
@@ -4857,10 +4975,10 @@ async function openUserModal(user=null){
   document.getElementById('userPassword').required=!user;
   document.getElementById('userPassword').placeholder=user?'Deixe em branco para manter a senha':'Mínimo 6 caracteres';
   document.getElementById('userModalTitle').textContent=user?'Editar usuário':'Novo usuário';
-  document.getElementById('userModalSubtitle').textContent=user?'Altere o perfil e as permissões de acesso.':'Crie um acesso ao Gestão de Escala';
+  document.getElementById('userModalSubtitle').textContent=user?'Vincule um perfil de acesso e escolha os setores.':'Crie um acesso ao Gestão Conex';
   document.getElementById('saveUserBtn').textContent=user?'Salvar alterações':'Cadastrar usuário';
-  if(document.getElementById('userCargo').value)await loadCargoPermissionMatrix(document.getElementById('userCargo').value);else document.getElementById('cargoPermissionsList').innerHTML='<span style="color:#777">Selecione um cargo para carregar as permissões.</span>';
   await loadSpecialErrorRules(user?.id||'');
+  if(uid!==authSession?.user?.id||!canManageAccessProfiles())return;
   document.getElementById('specialErrorRulesBox').style.display=currentRole()==='admin'?'block':'none';
   updatePermissionUI();
   document.getElementById('userModal').style.display='flex';
@@ -7212,49 +7330,38 @@ document.getElementById('closeUserModal').onclick=closeUserModal;
 document.getElementById('cancelUserModal').onclick=closeUserModal;
 document.getElementById('specialErrorRulesEnabled').onchange=updateSpecialErrorRulesUI;
 document.getElementById('userRole').onchange=updatePermissionUI;
-document.getElementById('openCatalogUserPermissions').onclick=()=>{
- const id=document.getElementById('userId').value;
- const user=(window.userRows||[]).find(u=>String(u.id)===id);
- if(user)catalogAccessSettings.open(user);
-};
 document.getElementById('userCargo').onchange=e=>{
   const cargo=userCargoCache.find(c=>String(c.id)===String(e.target.value));
   document.getElementById('userRole').value=cargo?.nome==='Administrador'?'admin':'usuario';
   updatePermissionUI();
-  const cargoId=e.target.value;
-  if(cargoId)loadCargoPermissionMatrix(cargoId).then(updatePermissionUI).catch(err=>showToast('Erro ao carregar permissões: '+err.message));
-  else document.getElementById('cargoPermissionsList').innerHTML='<span style="color:#777">Selecione um cargo.</span>';
 };
-document.getElementById('permissionsBox').addEventListener('change',e=>{if(e.target.classList.contains('cargoPerm'))cargoPermissionChanged=true;});
 document.getElementById('userModal').onclick=e=>{if(e.target.id==='userModal')closeUserModal()};
 document.getElementById('userForm').onsubmit=async e=>{
   e.preventDefault();
+  if(!canManageAccessProfiles()){showToast('Acesso restrito a administradores.');return}
+  const uid=authSession.user.id;
   const btn=e.submitter;btn.disabled=true;
   try{
     const id=document.getElementById('userId').value;
-    const role=document.getElementById('userRole').value;
     const cargo_id=Number(document.getElementById('userCargo').value);
-    if(!cargo_id)throw new Error('Selecione o cargo do usuário.');
     const chosenCargo=userCargoCache.find(c=>String(c.id)===String(cargo_id));
-    const isBase=chosenCargo?.nome===BASE_CARGO;
-    if(cargoPermissionChanged&&!isBase&&role!=='admin'&&!confirm('Estas permissões são compartilhadas por todos os usuários deste cargo. Confirmar alteração do cargo?'))return;
-    const permissions=role==='admin'?ALL_PERMISSIONS.filter(p=>!['planos_valores','valores_geracao','torres_cortesia','pop_comercial'].includes(p)).concat(ACTION_PERMISSIONS):selectedUserPermissions().filter(p=>['dashboard','dashboard_plantoes_todos','agenda','nova_solicitacao','solicitacoes','historico','equipe','plantoes','erros_equipe','erros_lancar','erros_editar','erros_historico','pendencias_responsavel','manutencoes','relatorios','tipos_os','tipos_atendimentos','plantoes_excluir','solicitacoes_excluir','erros_excluir','manutencoes_excluir','erros_corrigir'].includes(p));
+    if(!cargo_id||!chosenCargo)throw new Error('Selecione um perfil de acesso válido.');
+    const role=chosenCargo.nome==='Administrador'?'admin':'usuario';
+    const permissions=role==='admin'?ALL_PERMISSIONS.filter(p=>!['planos_valores','valores_geracao','torres_cortesia','pop_comercial'].includes(p)).concat(ACTION_PERMISSIONS):(await readProfilePermissions(chosenCargo)).filter(p=>['dashboard','dashboard_plantoes_todos','agenda','nova_solicitacao','solicitacoes','historico','equipe','plantoes','erros_equipe','erros_lancar','erros_editar','erros_historico','pendencias_responsavel','manutencoes','relatorios','tipos_os','tipos_atendimentos','plantoes_excluir','solicitacoes_excluir','erros_excluir','manutencoes_excluir','erros_corrigir'].includes(p));
     const sectors=role==='admin'?[]:selectedUserSectors();
-    if(role!=='admin'&&!selectedUserPermissions().length)throw new Error('Selecione pelo menos uma permissão para o cargo.');
+    if(uid!==authSession?.user?.id||!canManageAccessProfiles())throw new Error('Sessão alterada. Entre novamente.');
     if(role!=='admin'&&!sectors.length)throw new Error('Selecione pelo menos um setor de acesso do usuário.');
     if(id){
       const payload={action:'update',id,name:document.getElementById('userName').value.trim(),role,cargo_id,permissions,sectors};
       const pwd=document.getElementById('userPassword').value;
       if(pwd)payload.password=pwd;
       await userAdminApi(payload);
-      if(cargoPermissionChanged&&!isBase&&role!=='admin')await saveCargoPermissionMatrix(cargo_id);
       await saveSpecialErrorRules(id);
-      showToast('Usuário atualizado, permissões e regras especiais salvas!');
+      showToast('Usuário atualizado. Perfil vinculado!');
     }else{
       const created=await userAdminApi({action:'create',name:document.getElementById('userName').value.trim(),email:document.getElementById('userEmail').value.trim(),password:document.getElementById('userPassword').value,role,cargo_id,permissions,sectors});
-      if(cargoPermissionChanged&&!isBase&&role!=='admin')await saveCargoPermissionMatrix(cargo_id);
       if(created?.user?.id)await saveSpecialErrorRules(created.user.id);
-      showToast('Usuário cadastrado e permissões do cargo salvas!');
+      showToast('Usuário cadastrado. Perfil vinculado!');
     }
     closeUserModal();await loadUsers();
   }catch(err){console.error(err);showToast(err.message||'Não foi possível salvar o usuário.')}
