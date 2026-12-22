@@ -4871,6 +4871,7 @@ function closeUserModal(){
   document.getElementById('userModal').setAttribute('aria-hidden','true')
 }
 const ORG_STRUCTURE={"Financeiro":{"Fiscal":["Assistente Fiscal","Analista Fiscal"],"Financeiro":["Assistente Financeiro","Analista Financeiro"],"Recursos Humanos":["Assistente de RH","Analista de RH"]},"Atendimento":{"Atendimento ao Cliente":["Agente de Atendimento","Assistente de Atendimento"],"Cobrança":["Assistente de Cobrança","Analista de Cobrança"],"Comercial":["Consultor Comercial","Assistente Comercial"]},"Infraestrutura":{"Infraestrutura ADM":["Assistente de Infraestrutura","Analista de Infraestrutura"],"Infraestrutura Campo":["Técnico de Infraestrutura","Auxiliar de Infraestrutura"]},"Operacional":{"Operacional ADM":["Assistente Operacional","Analista Operacional"],"Operacional Campo":["Técnico Operacional","Auxiliar Técnico"],"Estoque":["Estoquista","Auxiliar de Estoque"],"Nível II":["Analista de Suporte Técnico","Técnico de Suporte Nível II"],"TI / Desenvolvimento":["Desenvolvedor","Analista de TI"]}};
+const ORG_ALL_SECTORS='Todos os setores do departamento';
 const ORG_FIELDS=['conex_org_departamento','conex_org_setor','conex_org_cargo','conex_org_funcao'];
 let orgSchemaReady=false,orgSchemaNoAccess=false;
 const orgEl=id=>document.getElementById(id);
@@ -4880,7 +4881,7 @@ const orgOptions=(values,first)=>'<option value="">'+safe(first)+'</option>'+val
 const orgPending=r=>!r.conex_org_departamento||!r.conex_org_setor||!r.conex_org_cargo;
 function orgRefreshSectorChoices(prefix,selected=''){
  const dept=orgEl(prefix+'OrgDept').value,sector=orgEl(prefix+'OrgSector');
- const options=dept?orgSectorNames(dept):[];
+ const options=Object.hasOwn(ORG_STRUCTURE,dept)?[ORG_ALL_SECTORS,...orgSectorNames(dept)]:[];
  sector.innerHTML=orgOptions(options,'Selecione o setor...');
  sector.value=options.includes(selected)?selected:'';
  sector.disabled=!orgSchemaReady||!dept;
@@ -4907,15 +4908,15 @@ function orgEmployeePayload(prefix){
  if(!orgSchemaReady)return {};
  const dept=orgEl(prefix+'OrgDept').value,sector=orgEl(prefix+'OrgSector').value;
  const cargo=orgEl(prefix+'OrgCargo').value.trim().replace(/\s+/g,' '),funcao=orgEl(prefix+'OrgFuncao').value.trim().replace(/\s+/g,' ');
- if((dept&&!Object.hasOwn(ORG_STRUCTURE,dept))||(sector&&(!dept||!Object.hasOwn(ORG_STRUCTURE[dept]||{},sector))))throw Error('Selecione um setor do departamento informado.');
+ if((dept&&!Object.hasOwn(ORG_STRUCTURE,dept))||(sector&&(!Object.hasOwn(ORG_STRUCTURE,dept)||(sector!==ORG_ALL_SECTORS&&!Object.hasOwn(ORG_STRUCTURE[dept],sector)))))throw Error('Selecione um setor do departamento informado.');
  if(prefix==='employee'&&(!dept||!sector||!cargo))throw Error('Informe departamento, setor e cargo profissional.');
  return {conex_org_departamento:dept||null,conex_org_setor:sector||null,conex_org_cargo:cargo||null,conex_org_funcao:funcao||null};
 }
 function refreshOrgSectorFilter(){
  const dept=orgEl('teamOrgDeptFilter').value,sel=orgEl('teamOrgSectorFilter'),selected=sel.value;
  const sectors=orgSectorNames(dept);
- sel.innerHTML=orgOptions(sectors,'Todos os setores')+'<option value="__pendente__">Sem setor definido</option>';
- sel.value=sectors.includes(selected)||selected==='__pendente__'?selected:'';
+ sel.innerHTML=orgOptions(sectors,'Todos os setores')+'<option value="'+safe(ORG_ALL_SECTORS)+'">Somente abrangência departamental</option><option value="__pendente__">Sem setor definido</option>';
+ sel.value=sectors.includes(selected)||selected===ORG_ALL_SECTORS||selected==='__pendente__'?selected:'';
 }
 function refreshOrgFilters(){
  const dept=orgEl('teamOrgDeptFilter'),selected=dept.value;
@@ -4936,7 +4937,10 @@ function refreshOrgFilters(){
 }
 function openOrgStructure(){
  const rows=window.teamViewRows||[];
- orgEl('orgStructureCards').innerHTML=orgDeptNames().map(d=>'<div class="org-structure-box"><h3>'+safe(d)+'</h3><ul>'+orgSectorNames(d).map(sec=>'<li>'+safe(sec)+(orgSchemaReady?' <span class="org-cell-sub" style="display:inline">('+rows.filter(r=>r.ativo&&r.conex_org_departamento===d&&r.conex_org_setor===sec).length+' ativos)</span>':'')+'</li>').join('')+'</ul></div>').join('');
+ orgEl('orgStructureCards').innerHTML=orgDeptNames().map(d=>{
+   const broad=rows.filter(r=>r.ativo&&r.conex_org_departamento===d&&r.conex_org_setor===ORG_ALL_SECTORS).length;
+   return '<div class="org-structure-box"><h3>'+safe(d)+'</h3><ul>'+orgSectorNames(d).map(sec=>'<li>'+safe(sec)+(orgSchemaReady?' <span class="org-cell-sub" style="display:inline">('+rows.filter(r=>r.ativo&&r.conex_org_departamento===d&&r.conex_org_setor===sec).length+' ativos)</span>':'')+'</li>').join('')+'</ul>'+(orgSchemaReady&&broad?'<p class="org-cell-sub" style="margin-top:9px">Abrangência departamental: '+broad+' ativo(s)</p>':'')+'</div>';
+ }).join('');
  orgEl('orgStructureModal').classList.add('open');orgEl('orgStructureModal').setAttribute('aria-hidden','false');
 }
 function closeOrgStructure(){orgEl('orgStructureModal').classList.remove('open');orgEl('orgStructureModal').setAttribute('aria-hidden','true');}
@@ -4976,7 +4980,7 @@ function renderTeamView(){
   const rows=(window.teamViewRows||[]).filter(r=>{
     const nomeOk=!q||[r.nome,r.conex_org_cargo,r.conex_org_funcao].filter(Boolean).join(' ').toLowerCase().includes(q);
     const deptOk=!orgDept||(orgDept==='__pendente__'?orgPending(r):r.conex_org_departamento===orgDept);
-    const orgSectorOk=!orgSector||(orgSector==='__pendente__'?!r.conex_org_setor:r.conex_org_setor===orgSector);
+    const orgSectorOk=!orgSector||(orgSector==='__pendente__'?!r.conex_org_setor:r.conex_org_setor===orgSector||(r.conex_org_setor===ORG_ALL_SECTORS&&Object.hasOwn(ORG_STRUCTURE,r.conex_org_departamento)&&Object.hasOwn(ORG_STRUCTURE[r.conex_org_departamento],orgSector)));
     const statusOk=status==='todos'||(status==='ativos'&&r.ativo)||(status==='inativos'&&!r.ativo);
     const sectorOk=!sector||(sector==='__sem__'?!r.setor:r.setor===sector);
     const cityOk=!city||(city==='__sem__'?!r.cidade:r.cidade===city);
@@ -7312,7 +7316,7 @@ document.getElementById('editEmployeeForm').onsubmit=async e=>{
   }catch(err){
     console.error(err);
     const msg=String(err.message||'');
-    showToast((msg.includes('duplicate')||msg.includes('unique'))?'Já existe um funcionário com esse nome.':'Não foi possível atualizar o funcionário.');
+    showToast(msg.includes('conex_equipe_org_estrutura_ck')?'Não foi possível salvar a classificação. Confira se o SQL de abrangência departamental foi executado.':(msg.includes('duplicate')||msg.includes('unique'))?'Já existe um funcionário com esse nome.':'Não foi possível atualizar o funcionário.');
   }finally{btn.disabled=false;btn.textContent='Salvar alterações'}
 };
 document.getElementById('employeeForm').onsubmit=async e=>{
@@ -7343,7 +7347,9 @@ document.getElementById('employeeForm').onsubmit=async e=>{
   }catch(err){
     console.error(err);
     const msg=String(err.message||'');
-    if(msg.includes('duplicate')||msg.includes('unique')){
+    if(msg.includes('conex_equipe_org_estrutura_ck')){
+      showToast('Não foi possível salvar a classificação. Confira se o SQL de abrangência departamental foi executado.');
+    }else if(msg.includes('duplicate')||msg.includes('unique')){
       showToast('Esse funcionário já está cadastrado.');
     }else{
       showToast('Não foi possível cadastrar o funcionário.');
