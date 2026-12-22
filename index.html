@@ -85,6 +85,20 @@ header h1,header p{overflow-wrap:anywhere}
 .action-dropdown button:hover{background:#f3f2ea}
 .action-dropdown button.danger{color:#b73932}
 .action-dropdown button.success{color:#227a43}
+#teamView [hidden],#employeeModal [hidden],#editEmployeeModal [hidden],#orgStructureModal [hidden]{display:none!important}
+#employeeModal .modal-card,#editEmployeeModal .modal-card,#orgStructureModal .modal-card{max-width:720px;max-height:90vh;overflow-y:auto}
+.org-form-section{display:block!important;border:1px solid #e5e1d4;border-radius:10px;padding:13px;background:#faf9f5}
+.org-form-section h3{margin:0 0 10px;font-size:16px}
+.org-structure-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.org-structure-box{border:1px solid #e5e1d4;border-radius:10px;background:#faf9f5;padding:14px;min-width:0}
+.org-structure-box h3{margin:0 0 9px;border-left:3px solid #ff9900;padding-left:8px;font-size:18px}
+.org-structure-box ul{margin:0;padding-left:19px;line-height:1.8}
+.org-cell-main{display:block;font-weight:700}
+.org-cell-sub{display:block;color:#6f6e63;font-size:12px;margin-top:3px;overflow-wrap:anywhere}
+.org-pending{color:#946300;font-size:13px}
+#teamOrgFilters{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#teamOrgFilters select{border:1px solid #dcdacb;border-radius:10px;padding:10px 12px;background:white;color:#111}
+@media(max-width:560px){.org-structure-grid{grid-template-columns:1fr}}
 .team-plantao-pill{display:inline-block;padding:5px 9px;border-radius:999px;font-size:12px;font-weight:700}
 .requests-box{margin-top:28px;padding:20px}.requests-toolbar{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:16px}.requests-toolbar select{border:1px solid #dcdacb;border-radius:10px;padding:10px 12px;background:white;color:#111111}.requests-toolbar span{font-size:13px;color:#77766b}
 #requestsView .requests-filters select,#requestsView .requests-filters input[type=search]{background:#fff;color:#111;border:1px solid #dcdacb;border-radius:10px;padding:10px 12px;min-height:42px;font:inherit}
@@ -954,8 +968,12 @@ body.sidebar-collapsed .profile-account-copy{display:none}
           <option value="inativos">Inativos</option>
           <option value="todos">Todos</option>
         </select>
-        <select id="teamSectorFilter" style="border:1px solid #dcdacb;border-radius:10px;padding:10px 12px;background:white;color:#111111">
-          <option value="">Todos os setores</option>
+        <div id="teamOrgFilters" hidden>
+          <select id="teamOrgDeptFilter" aria-label="Departamento"><option value="">Todos os departamentos</option></select>
+          <select id="teamOrgSectorFilter" aria-label="Setor organizacional"><option value="">Todos os setores</option></select>
+        </div>
+        <select id="teamSectorFilter" aria-label="Referência de acesso anterior" style="border:1px solid #dcdacb;border-radius:10px;padding:10px 12px;background:white;color:#111111">
+          <option value="">Todas as referências de acesso</option>
           <option>Infraestrutura</option><option>Call Center</option><option>Operacional</option><option>Financeiro</option>
           <option value="__sem__">Sem setor</option>
         </select>
@@ -964,16 +982,18 @@ body.sidebar-collapsed .profile-account-copy{display:none}
         </select>
         <input id="teamSearch" type="search" placeholder="Buscar funcionário..."
           style="border:1px solid #dcdacb;border-radius:10px;padding:10px 12px;background:white;color:#111111;min-width:240px;outline:none">
-        <button class="btn secondary" id="manageSectorsBtn" type="button">⚙ Gerenciar setores</button><button class="btn primary" id="openEmployee">+ Novo funcionário</button>
+        <button class="btn secondary" id="openOrgStructure" type="button">Estrutura organizacional</button><button class="btn secondary" id="manageSectorsBtn" type="button">⚙ Referências de acesso</button><button class="btn primary" id="openEmployee">+ Novo funcionário</button>
       </div>
     </div>
 
+    <p id="teamOrgNotice" style="font-size:13px;color:#6f6e63;margin:0 0 12px" role="status" hidden></p>
     <div class="requests-table">
       <table>
         <thead>
           <tr>
             <th>Funcionário</th>
-            <th>Setor</th>
+            <th id="teamOrgColumn">Departamento / setor</th>
+            <th id="teamOrgRoleColumn">Cargo / função</th>
             <th>Cidade</th>
             <th>Plantão</th>
             <th>Status</th>
@@ -981,7 +1001,7 @@ body.sidebar-collapsed .profile-account-copy{display:none}
           </tr>
         </thead>
         <tbody id="teamTableBody">
-          <tr><td colspan="6">Carregando...</td></tr>
+          <tr><td colspan="7">Carregando...</td></tr>
         </tbody>
       </table>
     </div>
@@ -1364,7 +1384,7 @@ body.sidebar-collapsed .profile-account-copy{display:none}
 <div class="modal" id="editEmployeeModal" aria-hidden="true">
   <div class="modal-card">
     <div class="modal-head">
-      <div><h2>Editar funcionário</h2><p>Altere o nome do funcionário cadastrado.</p></div>
+      <div><h2>Editar funcionário</h2><p>Atualize o cadastro e a classificação profissional.</p></div>
       <button class="close" id="closeEditEmployee" aria-label="Fechar">×</button>
     </div>
     <form id="editEmployeeForm">
@@ -1374,9 +1394,19 @@ body.sidebar-collapsed .profile-account-copy{display:none}
           <label for="editEmployeeName">Nome do funcionário</label>
           <input id="editEmployeeName" type="text" required maxlength="100">
         </div>
+        <div class="field full org-form-section" id="editEmployeeOrgSection" hidden>
+          <h3>Classificação organizacional</h3>
+          <div class="form-grid">
+            <div class="field"><label for="editEmployeeOrgDept">Departamento</label><select id="editEmployeeOrgDept"><option value="">Selecione o departamento...</option></select></div>
+            <div class="field"><label for="editEmployeeOrgSector">Setor organizacional</label><select id="editEmployeeOrgSector"><option value="">Selecione o setor...</option></select></div>
+            <div class="field"><label for="editEmployeeOrgCargo">Cargo profissional</label><input id="editEmployeeOrgCargo" list="editEmployeeOrgCargos" maxlength="100" placeholder="Selecione ou digite o cargo"><datalist id="editEmployeeOrgCargos"></datalist></div>
+            <div class="field"><label for="editEmployeeOrgFuncao">Função (opcional)</label><input id="editEmployeeOrgFuncao" list="editEmployeeOrgFuncoes" maxlength="100" placeholder="Ex.: Agendamento"><datalist id="editEmployeeOrgFuncoes"><option value="Agendamento"><option value="Recepção"><option value="Call Center"><option value="Suporte remoto"><option value="Atendimento de campo"></datalist></div>
+          </div>
+        </div>
         <div class="field full">
-          <label for="editEmployeeSector">Setor</label>
-          <select id="editEmployeeSector"><option value="">Sem setor</option><option>Infraestrutura</option><option>Call Center</option><option>Operacional</option><option>Financeiro</option></select>
+          <label for="editEmployeeSector">Referência de acesso / escala</label>
+          <select id="editEmployeeSector"><option value="">Sem referência</option><option>Infraestrutura</option><option>Call Center</option><option>Operacional</option><option>Financeiro</option></select>
+          <small style="color:#6f6e63">Vinculação utilizada pelas permissões, plantões e consultas atuais. Alterar a classificação acima não modifica esta referência.</small>
         </div>
         <div class="field">
           <label for="editEmployeeCity">Cidade</label>
@@ -1414,9 +1444,9 @@ body.sidebar-collapsed .profile-account-copy{display:none}
         <label>Nome<input id="userName" required></label>
         <label>E-mail<input id="userEmail" type="email" required></label>
         <label>Senha <input id="userPassword" type="password" minlength="6" placeholder="No cadastro, mínimo 6 caracteres"></label>
-        <label>Cargo no sistema
+        <label>Perfil de acesso ao sistema
           <select id="userCargo" required><option value="">Carregando cargos...</option></select>
-          <small style="color:#6f6e63">Define o nível principal de acesso: Administrador, Gestor, Supervisor, Líder ou Funcionário.</small>
+          <small style="color:#6f6e63">Define as permissões da conta, independentemente do cargo profissional do funcionário.</small>
         </label>
         <select id="userRole" hidden aria-hidden="true"><option value="usuario">Usuário</option><option value="admin">Administrador</option></select>
         <div id="userSectorLabel" style="grid-column:1/-1">
@@ -1614,10 +1644,17 @@ body.sidebar-collapsed .profile-account-copy{display:none}
     </form>
   </div>
 </div>
+<div class="modal" id="orgStructureModal" aria-hidden="true" role="dialog" aria-labelledby="orgStructureTitle">
+  <div class="modal-card">
+    <div class="modal-head"><div><h2 id="orgStructureTitle">Estrutura organizacional</h2><p>Departamentos e setores oficiais da Conex.</p></div><button type="button" class="close" id="closeOrgStructure" aria-label="Fechar">×</button></div>
+    <div id="orgStructureCards" class="org-structure-grid"></div>
+    <div class="form-actions"><button type="button" class="btn secondary" id="cancelOrgStructure">Fechar</button></div>
+  </div>
+</div>
 <div class="modal" id="sectorModal" aria-hidden="true">
   <div class="modal-card" style="max-width:620px">
     <div class="modal-head">
-      <div><h2>Gerenciar setores</h2><p>Cadastre, renomeie ou desative setores da equipe.</p></div>
+      <div><h2>Referências de acesso</h2><p>Gerencie os nomes usados pelas permissões e rotinas existentes.</p></div>
       <button class="close" id="closeSectorModal" aria-label="Fechar">×</button>
     </div>
     <form id="sectorForm">
@@ -1652,9 +1689,19 @@ body.sidebar-collapsed .profile-account-copy{display:none}
           <label for="employeeName">Nome do funcionário</label>
           <input id="employeeName" type="text" placeholder="Digite o nome completo" required maxlength="100">
         </div>
+        <div class="field full org-form-section" id="employeeOrgSection" hidden>
+          <h3>Classificação organizacional</h3>
+          <div class="form-grid">
+            <div class="field"><label for="employeeOrgDept">Departamento</label><select id="employeeOrgDept"><option value="">Selecione o departamento...</option></select></div>
+            <div class="field"><label for="employeeOrgSector">Setor organizacional</label><select id="employeeOrgSector"><option value="">Selecione o setor...</option></select></div>
+            <div class="field"><label for="employeeOrgCargo">Cargo profissional</label><input id="employeeOrgCargo" list="employeeOrgCargos" maxlength="100" placeholder="Selecione ou digite o cargo"><datalist id="employeeOrgCargos"></datalist></div>
+            <div class="field"><label for="employeeOrgFuncao">Função (opcional)</label><input id="employeeOrgFuncao" list="employeeOrgFuncoes" maxlength="100" placeholder="Ex.: Agendamento"><datalist id="employeeOrgFuncoes"><option value="Agendamento"><option value="Recepção"><option value="Call Center"><option value="Suporte remoto"><option value="Atendimento de campo"></datalist></div>
+          </div>
+        </div>
         <div class="field full">
-          <label for="employeeSector">Setor</label>
-          <select id="employeeSector"><option value="">Sem setor</option><option>Infraestrutura</option><option>Call Center</option><option>Operacional</option><option>Financeiro</option></select>
+          <label for="employeeSector">Referência de acesso / escala</label>
+          <select id="employeeSector"><option value="">Sem referência</option><option>Infraestrutura</option><option>Call Center</option><option>Operacional</option><option>Financeiro</option></select>
+          <small style="color:#6f6e63">Vinculação utilizada pelas permissões, plantões e consultas atuais. Alterar a classificação acima não modifica esta referência.</small>
         </div>
         <div class="field">
           <label for="employeeCity">Cidade</label>
@@ -1882,6 +1929,8 @@ function showLogin(){
   document.getElementById('commercialPopNav').style.display='none';
   document.getElementById('commercialPopView').style.display='none';
   workSchedulesTest.reset();
+  window.teamViewRows=[];orgSchemaReady=false;orgSchemaNoAccess=false;
+  closeEmployee();closeEditEmployee();closeOrgStructure();
   scheduleAccessSettings.close();
   catalogAccessSettings.close(true);
   document.getElementById('workSchedulesTestNav').style.display='none';
@@ -2147,8 +2196,8 @@ function sectorOptions(selected='',placeholder='Selecione o setor...',allowBlank
 }
 function refreshSectorControls(){
   const configs=[
-    ['employeeSector','Sem setor',true],
-    ['editEmployeeSector','Sem setor',true],
+    ['employeeSector','Sem referência',true],
+    ['editEmployeeSector','Sem referência',true],
     ['requestSector','Selecione o setor...',true],
     ['plantaoSector','Selecione o setor...',true],
     ['autoPlantaoSector','Selecione o setor...',true]
@@ -2161,7 +2210,7 @@ function refreshSectorControls(){
   const team=document.getElementById('teamSectorFilter');
   if(team){
     const selected=team.value;
-    team.innerHTML='<option value="">Todos os setores</option>'+sectorCache.map(x=>`<option>${safe(x)}</option>`).join('')+'<option value="__sem__">Sem setor</option>';
+    team.innerHTML='<option value="">Todas as referências de acesso</option>'+sectorCache.map(x=>`<option>${safe(x)}</option>`).join('')+'<option value="__sem__">Sem referência</option>';
     if([...team.options].some(o=>o.value===selected))team.value=selected;
   }
   const pf=document.getElementById('plantaoSectorFilter');
@@ -2223,16 +2272,25 @@ async function populateEmployeeUserSelect(selectId,currentEmployeeId=null,curren
       if(linkedName&&String(u.id)!==String(currentUserId||''))opt.disabled=true;
       select.appendChild(opt);
     });
-    select.value=currentUserId||'';
   }catch(err){console.warn('Não foi possível carregar usuários para vínculo',err);select.innerHTML='<option value="">Sem acesso à plataforma</option>'}
+  if(currentUserId&&!Array.from(select.options).some(opt=>opt.value===String(currentUserId))){
+    const opt=document.createElement('option');opt.value=String(currentUserId);opt.textContent='Conta já vinculada (manter vínculo)';select.appendChild(opt);
+  }
+  select.value=currentUserId||'';
 }
 async function editEmployee(id){
   const row=(window.teamViewRows||[]).find(r=>String(r.id)===String(id));
   if(!row)return;
   document.getElementById('editEmployeeId').value=id;
   document.getElementById('editEmployeeName').value=row.nome||'';
+  document.getElementById('editEmployeeSector').innerHTML=sectorOptions(row.setor||'','Sem referência',true);
   document.getElementById('editEmployeeSector').value=row.setor||'';
-  document.getElementById('editEmployeeCity').value=row.cidade||'';
+  const cityControl=document.getElementById('editEmployeeCity');
+  if(row.cidade&&!Array.from(cityControl.options).some(o=>o.value===row.cidade)){
+    const o=document.createElement('option');o.value=row.cidade;o.textContent=row.cidade;cityControl.appendChild(o);
+  }
+  cityControl.value=row.cidade||'';
+  fillOrgEmployeeForm('editEmployee',row);
   document.getElementById('editEmployeeCanPlantao').value=row.pode_plantao===false?'false':'true';
   await populateEmployeeUserSelect('editEmployeeAuthUser',id,row.auth_user_id||'');
   document.getElementById('editEmployeeModal').classList.add('open');
@@ -2243,7 +2301,7 @@ function closeEditEmployee(){
   document.getElementById('editEmployeeModal').classList.remove('open');
   document.getElementById('editEmployeeModal').setAttribute('aria-hidden','true');
 }
-async function openEmployee(){await populateEmployeeUserSelect('employeeAuthUser');document.getElementById('employeeModal').classList.add('open');document.getElementById('employeeModal').setAttribute('aria-hidden','false');setTimeout(()=>document.getElementById('employeeName').focus(),50)}
+async function openEmployee(){fillOrgEmployeeForm('employee');await populateEmployeeUserSelect('employeeAuthUser');document.getElementById('employeeModal').classList.add('open');document.getElementById('employeeModal').setAttribute('aria-hidden','false');setTimeout(()=>document.getElementById('employeeName').focus(),50)}
 function closeEmployee(){document.getElementById('employeeModal').classList.remove('open');document.getElementById('employeeModal').setAttribute('aria-hidden','true');document.getElementById('employeeForm').reset()}
 function openRequest(){if(!canAccess('nova_solicitacao'))return showToast('Você não tem permissão para cadastrar solicitações.');fillRequestSectors();document.getElementById('requestModal').classList.add('open');document.getElementById('requestModal').setAttribute('aria-hidden','false')}
 function closeRequest(){document.getElementById('requestModal').classList.remove('open');document.getElementById('requestModal').setAttribute('aria-hidden','true')}
@@ -4812,29 +4870,117 @@ function closeUserModal(){
   document.getElementById('userModal').style.display='none';
   document.getElementById('userModal').setAttribute('aria-hidden','true')
 }
+const ORG_STRUCTURE={"Financeiro":{"Fiscal":["Assistente Fiscal","Analista Fiscal"],"Financeiro":["Assistente Financeiro","Analista Financeiro"],"Recursos Humanos":["Assistente de RH","Analista de RH"]},"Atendimento":{"Atendimento ao Cliente":["Agente de Atendimento","Assistente de Atendimento"],"Cobrança":["Assistente de Cobrança","Analista de Cobrança"],"Comercial":["Consultor Comercial","Assistente Comercial"]},"Infraestrutura":{"Infraestrutura ADM":["Assistente de Infraestrutura","Analista de Infraestrutura"],"Infraestrutura Campo":["Técnico de Infraestrutura","Auxiliar de Infraestrutura"]},"Operacional":{"Operacional ADM":["Assistente Operacional","Analista Operacional"],"Operacional Campo":["Técnico Operacional","Auxiliar Técnico"],"Estoque":["Estoquista","Auxiliar de Estoque"],"Nível II":["Analista de Suporte Técnico","Técnico de Suporte Nível II"],"TI / Desenvolvimento":["Desenvolvedor","Analista de TI"]}};
+const ORG_FIELDS=['conex_org_departamento','conex_org_setor','conex_org_cargo','conex_org_funcao'];
+let orgSchemaReady=false,orgSchemaNoAccess=false;
+const orgEl=id=>document.getElementById(id);
+const orgDeptNames=()=>Object.keys(ORG_STRUCTURE);
+const orgSectorNames=dept=>Object.hasOwn(ORG_STRUCTURE,dept)?Object.keys(ORG_STRUCTURE[dept]):orgDeptNames().flatMap(k=>Object.keys(ORG_STRUCTURE[k]));
+const orgOptions=(values,first)=>'<option value="">'+safe(first)+'</option>'+values.map(v=>'<option value="'+safe(v)+'">'+safe(v)+'</option>').join('');
+const orgPending=r=>!r.conex_org_departamento||!r.conex_org_setor||!r.conex_org_cargo;
+function orgRefreshSectorChoices(prefix,selected=''){
+ const dept=orgEl(prefix+'OrgDept').value,sector=orgEl(prefix+'OrgSector');
+ const options=dept?orgSectorNames(dept):[];
+ sector.innerHTML=orgOptions(options,'Selecione o setor...');
+ sector.value=options.includes(selected)?selected:'';
+ sector.disabled=!orgSchemaReady||!dept;
+ orgRefreshCargoChoices(prefix);
+}
+function orgRefreshCargoChoices(prefix){
+ const dept=orgEl(prefix+'OrgDept').value,sector=orgEl(prefix+'OrgSector').value;
+ const titles=ORG_STRUCTURE[dept]?.[sector]||[];
+ orgEl(prefix+'OrgCargos').innerHTML=[...new Set([...titles,'Gerente','Supervisor','Líder'])].map(v=>'<option value="'+safe(v)+'"></option>').join('');
+}
+function fillOrgEmployeeForm(prefix,row=null){
+ const available=orgSchemaReady,isNew=prefix==='employee';
+ const section=orgEl(prefix+'OrgSection');section.hidden=!available;
+ const dept=orgEl(prefix+'OrgDept'),sector=orgEl(prefix+'OrgSector'),cargo=orgEl(prefix+'OrgCargo'),funcao=orgEl(prefix+'OrgFuncao');
+ dept.innerHTML=orgOptions(orgDeptNames(),'Selecione o departamento...');
+ dept.value=row?.conex_org_departamento||'';
+ dept.disabled=cargo.disabled=funcao.disabled=!available;
+ dept.required=sector.required=cargo.required=available&&isNew;
+ orgRefreshSectorChoices(prefix,row?.conex_org_setor||'');
+ cargo.value=row?.conex_org_cargo||'';
+ funcao.value=row?.conex_org_funcao||'';
+}
+function orgEmployeePayload(prefix){
+ if(!orgSchemaReady)return {};
+ const dept=orgEl(prefix+'OrgDept').value,sector=orgEl(prefix+'OrgSector').value;
+ const cargo=orgEl(prefix+'OrgCargo').value.trim().replace(/\s+/g,' '),funcao=orgEl(prefix+'OrgFuncao').value.trim().replace(/\s+/g,' ');
+ if((dept&&!Object.hasOwn(ORG_STRUCTURE,dept))||(sector&&(!dept||!Object.hasOwn(ORG_STRUCTURE[dept]||{},sector))))throw Error('Selecione um setor do departamento informado.');
+ if(prefix==='employee'&&(!dept||!sector||!cargo))throw Error('Informe departamento, setor e cargo profissional.');
+ return {conex_org_departamento:dept||null,conex_org_setor:sector||null,conex_org_cargo:cargo||null,conex_org_funcao:funcao||null};
+}
+function refreshOrgSectorFilter(){
+ const dept=orgEl('teamOrgDeptFilter').value,sel=orgEl('teamOrgSectorFilter'),selected=sel.value;
+ const sectors=orgSectorNames(dept);
+ sel.innerHTML=orgOptions(sectors,'Todos os setores')+'<option value="__pendente__">Sem setor definido</option>';
+ sel.value=sectors.includes(selected)||selected==='__pendente__'?selected:'';
+}
+function refreshOrgFilters(){
+ const dept=orgEl('teamOrgDeptFilter'),selected=dept.value;
+ orgEl('teamOrgFilters').hidden=!orgSchemaReady;
+ orgEl('teamOrgRoleColumn').hidden=!orgSchemaReady;
+ orgEl('teamOrgColumn').textContent=orgSchemaReady?'Departamento / setor':'Referência de acesso';
+ dept.innerHTML=orgOptions(orgDeptNames(),'Todos os departamentos')+'<option value="__pendente__">Pendentes de classificação</option>';
+ dept.value=orgDeptNames().includes(selected)||selected==='__pendente__'?selected:'';
+ refreshOrgSectorFilter();
+ const note=orgEl('teamOrgNotice');
+ note.hidden=false;
+ if(orgSchemaReady){
+   const pending=(window.teamViewRows||[]).filter(r=>r.ativo&&orgPending(r)).length;
+   note.textContent=pending?pending+' funcionário(s) ativo(s) com classificação profissional pendente. Use o filtro Pendentes de classificação para revisar.':'Estrutura profissional separada das referências de acesso e equipes de escala.';
+ }else{
+   note.textContent=orgSchemaNoAccess?'A estrutura organizacional não está disponível para este acesso. O cadastro anterior continua funcionando.':'Estrutura organizacional ainda não disponível. Execute o SQL de atualização para habilitar departamento, setor, cargo e função. Os cadastros anteriores continuam funcionando.';
+ }
+}
+function openOrgStructure(){
+ const rows=window.teamViewRows||[];
+ orgEl('orgStructureCards').innerHTML=orgDeptNames().map(d=>'<div class="org-structure-box"><h3>'+safe(d)+'</h3><ul>'+orgSectorNames(d).map(sec=>'<li>'+safe(sec)+(orgSchemaReady?' <span class="org-cell-sub" style="display:inline">('+rows.filter(r=>r.ativo&&r.conex_org_departamento===d&&r.conex_org_setor===sec).length+' ativos)</span>':'')+'</li>').join('')+'</ul></div>').join('');
+ orgEl('orgStructureModal').classList.add('open');orgEl('orgStructureModal').setAttribute('aria-hidden','false');
+}
+function closeOrgStructure(){orgEl('orgStructureModal').classList.remove('open');orgEl('orgStructureModal').setAttribute('aria-hidden','true');}
+function orgSchemaMissing(err){return /(?:42703|PGRST204|PGRST200|schema cache|does not exist|não existe)/i.test(String(err?.message||err))&&/conex_org_/i.test(String(err?.message||err));}
 async function showTeam(){hideViews();document.getElementById('teamView').style.display='block';setActiveNav('teamNav');await loadTeamView()}
 async function loadTeamView(){
-  const body=document.getElementById('teamTableBody');
-  body.innerHTML='<tr><td colspan="5">Carregando...</td></tr>';
+  const body=document.getElementById('teamTableBody'),uid=authSession?.user?.id;
+  window.teamViewRows=[];orgSchemaReady=false;orgSchemaNoAccess=false;
+  orgEl('openEmployee').disabled=true;
+  body.innerHTML='<tr><td colspan="7">Carregando...</td></tr>';
+  const fields='id,nome,setor,cidade,ativo,pode_plantao,auth_user_id',tail='&order=setor.asc.nullslast,nome.asc';
   try{
-    window.teamViewRows=await sb('equipe?select=id,nome,setor,cidade,ativo,pode_plantao,auth_user_id&order=setor.asc.nullslast,nome.asc');
-    renderTeamView();
+    let data,ready=true,noAccess=false;
+    try{data=await sb('equipe?select='+fields+','+ORG_FIELDS.join(',')+tail)}
+    catch(e){
+      noAccess=/42501|permission denied|permissão negada/i.test(String(e?.message||e));
+      if(!orgSchemaMissing(e)&&!noAccess)throw e;
+      ready=false;data=await sb('equipe?select='+fields+tail);
+    }
+    if(uid!==authSession?.user?.id)return;
+    if(!Array.isArray(data))throw Error('Resposta de funcionários inválida.');
+    orgSchemaReady=ready;orgSchemaNoAccess=noAccess;
+    window.teamViewRows=data;
+    refreshOrgFilters();renderTeamView();
   }catch(e){
+    if(uid!==authSession?.user?.id)return;
     console.error(e);
-    body.innerHTML='<tr><td colspan="5">Erro ao carregar equipe.</td></tr>';
-  }
+    body.innerHTML='<tr><td colspan="7">Erro ao carregar equipe.</td></tr>';
+  }finally{if(uid===authSession?.user?.id)orgEl('openEmployee').disabled=false;}
 }
 function renderTeamView(){
   const q=(document.getElementById('teamSearch').value||'').trim().toLowerCase();
   const status=document.getElementById('teamStatusFilter').value;
   const sector=document.getElementById('teamSectorFilter').value;
   const city=document.getElementById('teamCityFilter').value;
+  const orgDept=orgSchemaReady?orgEl('teamOrgDeptFilter').value:'',orgSector=orgSchemaReady?orgEl('teamOrgSectorFilter').value:'';
   const rows=(window.teamViewRows||[]).filter(r=>{
-    const nomeOk=!q||(r.nome||'').toLowerCase().includes(q);
+    const nomeOk=!q||[r.nome,r.conex_org_cargo,r.conex_org_funcao].filter(Boolean).join(' ').toLowerCase().includes(q);
+    const deptOk=!orgDept||(orgDept==='__pendente__'?orgPending(r):r.conex_org_departamento===orgDept);
+    const orgSectorOk=!orgSector||(orgSector==='__pendente__'?!r.conex_org_setor:r.conex_org_setor===orgSector);
     const statusOk=status==='todos'||(status==='ativos'&&r.ativo)||(status==='inativos'&&!r.ativo);
     const sectorOk=!sector||(sector==='__sem__'?!r.setor:r.setor===sector);
     const cityOk=!city||(city==='__sem__'?!r.cidade:r.cidade===city);
-    return nomeOk&&statusOk&&sectorOk&&cityOk;
+    return nomeOk&&statusOk&&sectorOk&&cityOk&&deptOk&&orgSectorOk;
   });
   const ativos=rows.filter(r=>r.ativo).length;
   const inativos=rows.filter(r=>!r.ativo).length;
@@ -4842,12 +4988,13 @@ function renderTeamView(){
   const body=document.getElementById('teamTableBody');
   const pageRows=paginateList('team',rows,body,renderTeamView);
   if(!rows.length){
-    body.innerHTML='<tr><td colspan="6">Nenhum funcionário encontrado.</td></tr>';
+    body.innerHTML='<tr><td colspan="'+(orgSchemaReady?7:6)+'">Nenhum funcionário encontrado.</td></tr>';
     return;
   }
   body.innerHTML=pageRows.map(r=>`<tr>
     <td><b>${safe(r.nome||'Funcionário')}</b></td>
-    <td>${r.setor?`<span class="status-pill" style="background:#eef4ff;color:#234a7d">${safe(r.setor)}</span>`:'<span style="color:#9d9c90">Sem setor</span>'}</td>
+    <td>${orgSchemaReady?'<span class="org-cell-main">'+safe(r.conex_org_departamento||'A classificar')+'</span><span class="'+(r.conex_org_setor?'org-cell-sub':'org-pending')+'">'+safe(r.conex_org_setor||'Setor pendente')+'</span>'+(r.setor&&r.setor!==r.conex_org_setor?'<span class="org-cell-sub">Ref.: '+safe(r.setor)+'</span>':''):r.setor?'<span class="status-pill" style="background:#eef4ff;color:#234a7d">'+safe(r.setor)+'</span>':'<span style="color:#9d9c90">Sem referência</span>'}</td>
+    ${orgSchemaReady?'<td><span class="'+(r.conex_org_cargo?'org-cell-main':'org-pending')+'">'+safe(r.conex_org_cargo||'Cargo pendente')+'</span>'+(r.conex_org_funcao?'<span class="org-cell-sub">'+safe(r.conex_org_funcao)+'</span>':'')+'</td>':''}
     <td>${r.cidade?`<span class="status-pill" style="background:#f6f3ff;color:#5b3fa3">${safe(r.cidade)}</span>`:'<span style="color:#9d9c90">Sem cidade</span>'}</td>
     <td>${r.pode_plantao!==false
       ? '<span class="team-plantao-pill" style="background:#eaf8ef;color:#16803c">✓ Pode escalar</span>'
@@ -7007,6 +7154,15 @@ reportManager.bind();
 document.getElementById('teamSearch').oninput=()=>{resetPage('team');renderTeamView()};
 document.getElementById('teamStatusFilter').onchange=()=>{resetPage('team');renderTeamView()};
 document.getElementById('teamSectorFilter').onchange=()=>{resetPage('team');renderTeamView()};
+orgEl('teamOrgDeptFilter').onchange=()=>{refreshOrgSectorFilter();resetPage('team');renderTeamView()};
+orgEl('teamOrgSectorFilter').onchange=()=>{resetPage('team');renderTeamView()};
+orgEl('openOrgStructure').onclick=openOrgStructure;
+orgEl('closeOrgStructure').onclick=closeOrgStructure;orgEl('cancelOrgStructure').onclick=closeOrgStructure;
+orgEl('orgStructureModal').onclick=e=>{if(e.target.id==='orgStructureModal')closeOrgStructure();};
+['employee','editEmployee'].forEach(prefix=>{
+ orgEl(prefix+'OrgDept').onchange=()=>orgRefreshSectorChoices(prefix);
+ orgEl(prefix+'OrgSector').onchange=()=>orgRefreshCargoChoices(prefix);
+});
 document.getElementById('teamCityFilter').onchange=()=>{resetPage('team');renderTeamView()};
 document.getElementById('openEmployee').onclick=openEmployee;
 document.getElementById('closeEmployee').onclick=closeEmployee;
@@ -7140,11 +7296,13 @@ document.getElementById('editEmployeeForm').onsubmit=async e=>{
   if(!name){showToast('Informe o nome do funcionário.');return}
   btn.disabled=true;btn.textContent='Salvando...';
   try{
-    await sb(`equipe?id=eq.${id}`,{
+    const classification=orgEmployeePayload('editEmployee');
+    const saved=await sb(`equipe?id=eq.${id}`,{
       method:'PATCH',
       headers:{'Content-Type':'application/json','Prefer':'return=representation'},
-      body:JSON.stringify({nome:name,setor,cidade,pode_plantao,auth_user_id})
+      body:JSON.stringify({nome:name,setor,cidade,pode_plantao,auth_user_id,...classification})
     });
+    if(!Array.isArray(saved)||!saved.length)throw Error('Não foi possível confirmar a atualização. Verifique sua permissão.');
     closeEditEmployee();
     showToast('Funcionário atualizado com sucesso!');
     await loadTeamView();
@@ -7170,11 +7328,13 @@ document.getElementById('employeeForm').onsubmit=async e=>{
   btn.disabled=true;
   btn.textContent='Cadastrando...';
   try{
-    await sb('equipe',{
+    const classification=orgEmployeePayload('employee');
+    const saved=await sb('equipe',{
       method:'POST',
       headers:{'Content-Type':'application/json','Prefer':'return=representation'},
-      body:JSON.stringify({nome:name,setor,cidade,pode_plantao,ativo:true,auth_user_id})
+      body:JSON.stringify({nome:name,setor,cidade,pode_plantao,ativo:true,auth_user_id,...classification})
     });
+    if(!Array.isArray(saved)||!saved.length)throw Error('Não foi possível confirmar o cadastro. Verifique sua permissão.');
     closeEmployee();
     showToast('Funcionário cadastrado com sucesso!');
     await loadTeamView();
